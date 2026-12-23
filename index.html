@@ -823,6 +823,7 @@
       addOnClick: true,
       selectedItem: null,
       syncStatus: 'local',
+      syncError: null,
       pendingSync: safeGet(PENDING_SYNC_KEY, '') === '1',
       roomId: safeGet(ROOM_KEY, window.__INITIAL_ROOM_ID__ || 'default-trip'),
       isOnline: navigator.onLine
@@ -842,7 +843,10 @@
     // =========================================================================
     // 4. FIREBASE CLOUD SYNC (NON-BLOCKING DYNAMIC IMPORT + DEBOUNCE)
     // =========================================================================
-    var fbDb = null, fbAuth = null, fbUser = null, fbUnsup = null, fbMod = null;
+    var fbDb = null, fbAuth = null, fbUser = null, fbUnsup = null, fbMod = null, fbAppMod = null;
+    var fbAuthWarning = null;
+    var fbInitSeq = 0;
+    var isSyncModalOpen = false;
     var isRemoteUpdate = false;
     var syncTimer = null;
     var activeAppId = 'bkk-kan-trip';
@@ -856,38 +860,158 @@
       return null;
     }
 
+    function parseFirebaseConfigInput(raw) {
+      var text = (raw || '').trim();
+      if (!text) return null;
+      try {
+        return JSON.parse(text);
+      } catch (e) {}
+      // Also accept JS snippet copied directly from Firebase Console (const firebaseConfig = { ... };)
+      var cleaned = text
+        .replace(/^\s*\/\/[^\n\r]*/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^[^{]*/, '')
+        .replace(/[^}]*$/, '');
+      if (!cleaned) return null;
+      cleaned = cleaned
+        .replace(/([{,]\s*)([a-zA-Z0-9_$]+)\s*:/g, '$1"$2":')
+        .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, function(_, inner) {
+          return '"' + inner.replace(/"/g, '\\"') + '"';
+        })
+        .replace(/,\s*([}\]])/g, '$1');
+      return JSON.parse(cleaned);
+    }
+
+    function buildSyncErrorInfo(stage, err, authWarn) {
+      var code = (err && err.code) ? String(err.code) : '';
+      var message = (err && err.message) ? String(err.message) : String(err || '未知錯誤');
+      var authCode = (authWarn && authWarn.code) ? String(authWarn.code) : '';
+      var lower = (code + ' ' + message).toLowerCase();
+      var hint = '';
+
+      if (lower.indexOf('permission-denied') >= 0 || lower.indexOf('missing or insufficient permissions') >= 0) {
+        if (authCode) {
+          hint = 'Firestore 安全規則需要登入，但匿名登入失敗（' + authCode + '）。請到 Firebase Console → Authentication → Sign-in method 啟用「匿名（Anonymous）」並將 ' + window.location.hostname + ' 加入授權網域，或調整 Firestore 規則。';
+        } else {
+          hint = 'Firestore 安全規則拒絕存取（可能是測試模式已過期或未開放此路徑）。請到 Firebase Console → Firestore Database → 規則，貼上下方建議規則並按「發佈」。';
+        }
+      } else if (lower.indexOf('unauthorized-domain') >= 0) {
+        hint = '目前網域（' + window.location.hostname + '）尚未加入授權網域。請到 Firebase Console → Authentication → Settings → Authorized domains 加入。';
+      } else if (lower.indexOf('api-key-not-valid') >= 0 || lower.indexOf('invalid-api-key') >= 0) {
+        hint = 'Firebase Web Config 的 apiKey 或 projectId 有誤，請重新從 Firebase Console 複製貼上。';
+      } else if (lower.indexOf('not-found') >= 0 || lower.indexOf('database (default) does not exist') >= 0 || lower.indexOf('failed-precondition') >= 0) {
+        hint = '尚未在 Firebase Console 建立 Cloud Firestore 預設資料庫（(default)），請先到 Firestore Database 點「建立資料庫」。';
+      } else if (lower.indexOf('unavailable') >= 0 || lower.indexOf('network') >= 0 || lower.indexOf('failed to fetch') >= 0 || stage === 'import') {
+        hint = '無法連線到 Firebase 伺服器，請檢查手機網路連線、關閉廣告攔截器或改用 Chrome / Safari 開啟後重試。';
+      } else {
+        hint = '請確認 Firebase Web Config 正確、已建立 Cloud Firestore，並檢查安全規則與網路狀態。';
+      }
+
+      return {
+        stage: stage,
+        code: code || (authCode ? authCode : 'unknown'),
+        message: message,
+        authCode: authCode,
+        hint: hint
+      };
+    }
+
+    function refreshSyncUi() {
+      renderHeader();
+      if (isSyncModalOpen) {
+        var ae = document.activeElement;
+        if (!ae || (ae.id !== 'sync-fb-config' && ae.id !== 'sync-room-input')) {
+          openSyncModal();
+        }
+      }
+    }
+
+    function getRecommendedRulesText() {
+      return "rules_version = '2';\n" +
+        "service cloud.firestore {\n" +
+        "  match /databases/{database}/documents {\n" +
+        "    match /artifacts/" + activeAppId + "/public/data/bkk_kan_trips/{roomId} {\n" +
+        "      allow read, write: if request.auth != null;\n" +
+        "    }\n" +
+        "  }\n" +
+        "}";
+    }
+
     function initFirebase() {
       var cfg = getFirebaseConfig();
       if (!cfg || !cfg.apiKey || !cfg.projectId) {
         uiState.syncStatus = 'local';
-        renderHeader();
+        uiState.syncError = null;
+        refreshSyncUi();
         return;
       }
+      var seq = ++fbInitSeq;
+      if (fbUnsup) { try { fbUnsup(); } catch (e) {} fbUnsup = null; }
+      fbAuthWarning = null;
       uiState.syncStatus = 'connecting';
-      renderHeader();
+      uiState.syncError = null;
+      refreshSyncUi();
+
       Promise.all([
         import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
         import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
         import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-      ]).then(function(mods) {
+      ]).catch(function(err) {
+        err._stage = 'import';
+        throw err;
+      }).then(function(mods) {
+        if (seq !== fbInitSeq) return null;
         var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+        fbAppMod = appMod;
         fbMod = fsMod;
-        var app = appMod.initializeApp(cfg);
+
+        var keySig = String(cfg.apiKey).slice(-6).replace(/[^a-zA-Z0-9_-]/g, '_');
+        var appName = 'bkk-' + String(cfg.projectId).replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + keySig;
+        var existingApps = appMod.getApps ? appMod.getApps() : [];
+        var app = null;
+        for (var i = 0; i < existingApps.length; i++) {
+          if (existingApps[i].name === appName) { app = existingApps[i]; break; }
+        }
+        if (!app) app = appMod.initializeApp(cfg, appName);
+
         fbAuth = authMod.getAuth(app);
-        fbDb = fsMod.getFirestore(app);
-        return authMod.signInAnonymously(fbAuth);
-      }).then(function() {
-        fbUser = fbAuth.currentUser;
+        try {
+          fbDb = fsMod.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        } catch (fsErr) {
+          fbDb = fsMod.getFirestore(app);
+        }
+
+        // Anonymous Auth is optional: if not enabled in Firebase Console, still attempt Firestore
+        // so projects with Test Mode or public room rules connect immediately.
+        if (fbAuth.currentUser) {
+          fbUser = fbAuth.currentUser;
+          return true;
+        }
+        return authMod.signInAnonymously(fbAuth).then(function() {
+          fbUser = fbAuth.currentUser;
+          fbAuthWarning = null;
+          return true;
+        }).catch(function(authErr) {
+          console.warn('[CloudSync] Anonymous auth unavailable, continuing to Firestore:', authErr);
+          fbUser = null;
+          fbAuthWarning = authErr;
+          return true;
+        });
+      }).then(function(ok) {
+        if (!ok || seq !== fbInitSeq) return;
         subscribeCloudRoom();
-      }).catch(function() {
+      }).catch(function(err) {
+        if (seq !== fbInitSeq) return;
+        console.error('[CloudSync] initFirebase error:', err);
         uiState.syncStatus = 'error';
-        renderHeader();
+        uiState.syncError = buildSyncErrorInfo((err && err._stage) || 'init', err, fbAuthWarning);
+        refreshSyncUi();
       });
     }
 
     function subscribeCloudRoom() {
-      if (!fbDb || !fbUser || !fbMod) return;
-      if (fbUnsup) fbUnsup();
+      if (!fbDb || !fbMod) return;
+      if (fbUnsup) { try { fbUnsup(); } catch (e) {} fbUnsup = null; }
       var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', uiState.roomId);
       fbUnsup = fbMod.onSnapshot(docRef, function(snap) {
         if (snap.exists()) {
@@ -895,7 +1019,8 @@
           if (data && Array.isArray(data.spots) && Array.isArray(data.checklist)) {
             if (uiState.pendingSync && (data.updatedAt || 0) > (appState.updatedAt || 0)) {
               uiState.syncStatus = 'conflict';
-              renderHeader();
+              uiState.syncError = null;
+              refreshSyncUi();
               return;
             }
             // Do not steal focus while typing in detail panel
@@ -905,18 +1030,24 @@
             appState = { spots: data.spots, checklist: data.checklist, updatedAt: data.updatedAt || Date.now() };
             safeSet(STORAGE_KEY, JSON.stringify(appState));
             uiState.syncStatus = 'synced';
+            uiState.syncError = null;
             uiState.pendingSync = false;
             safeDel(PENDING_SYNC_KEY);
             if (!typingInForm) renderAll();
             else renderHeader();
+            if (isSyncModalOpen && (!ae || (ae.id !== 'sync-fb-config' && ae.id !== 'sync-room-input'))) openSyncModal();
             isRemoteUpdate = false;
+          } else {
+            pushToCloud(true);
           }
         } else {
           pushToCloud(true);
         }
-      }, function() {
+      }, function(err) {
+        console.error('[CloudSync] onSnapshot error:', err);
         uiState.syncStatus = 'error';
-        renderHeader();
+        uiState.syncError = buildSyncErrorInfo('read', err, fbAuthWarning);
+        refreshSyncUi();
       });
     }
 
@@ -925,7 +1056,7 @@
       safeSet(STORAGE_KEY, JSON.stringify(appState));
       if (syncTimer) clearTimeout(syncTimer);
       if (isRemoteUpdate) return;
-      if (!fbDb || !fbUser || !navigator.onLine) {
+      if (!fbDb || !fbMod || !navigator.onLine) {
         if (getFirebaseConfig()) {
           uiState.pendingSync = true;
           safeSet(PENDING_SYNC_KEY, '1');
@@ -939,23 +1070,50 @@
     }
 
     function pushToCloud(force) {
-      if (!fbDb || !fbUser || !fbMod || (isRemoteUpdate && !force)) return;
+      if (!fbDb || !fbMod || (isRemoteUpdate && !force)) return;
       var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', uiState.roomId);
-      fbMod.setDoc(docRef, {
+      var payload = JSON.parse(JSON.stringify({
         spots: appState.spots,
         checklist: appState.checklist,
-        updatedAt: appState.updatedAt
-      }).then(function() {
+        updatedAt: appState.updatedAt || Date.now()
+      }));
+      fbMod.setDoc(docRef, payload).then(function() {
         uiState.syncStatus = 'synced';
+        uiState.syncError = null;
         uiState.pendingSync = false;
         safeDel(PENDING_SYNC_KEY);
-        renderHeader();
-      }).catch(function() {
+        refreshSyncUi();
+      }).catch(function(err) {
+        console.error('[CloudSync] pushToCloud error:', err);
         uiState.syncStatus = 'error';
+        uiState.syncError = buildSyncErrorInfo('write', err, fbAuthWarning);
         uiState.pendingSync = true;
         safeSet(PENDING_SYNC_KEY, '1');
-        renderHeader();
+        refreshSyncUi();
       });
+    }
+
+    function retryCloudSync() {
+      if (!getFirebaseConfig()) {
+        showToast('請先填入 Firebase Web Config');
+        return;
+      }
+      showToast('正在重新連線雲端…');
+      initFirebase();
+    }
+
+    function resolveSyncConflict(choice) {
+      if (choice === 'local') {
+        uiState.pendingSync = false;
+        safeDel(PENDING_SYNC_KEY);
+        pushToCloud(true);
+        showToast('已以本機資料覆蓋雲端');
+      } else {
+        uiState.pendingSync = false;
+        safeDel(PENDING_SYNC_KEY);
+        subscribeCloudRoom();
+        showToast('已改用雲端最新版本');
+      }
     }
 
     function openSyncModal() {
@@ -968,6 +1126,44 @@
       var base = window.location.origin + window.location.pathname;
       var shareUrl = base + '?room=' + encodeURIComponent(uiState.roomId) + (encodedCfg ? '&cfg=' + encodeURIComponent(encodedCfg) : '');
       var lastStr = appState.updatedAt ? new Date(appState.updatedAt).toLocaleString('zh-TW') : '尚無';
+      var statusText = '⚪ 本機 localStorage 儲存';
+      if (uiState.syncStatus === 'synced') statusText = '🟢 已連線雲端即時同步' + (fbUser ? '' : '（公開模式）');
+      else if (uiState.syncStatus === 'connecting') statusText = '🟡 正在連線雲端…';
+      else if (uiState.syncStatus === 'conflict') statusText = '🟠 雲端有較新版本（請選擇同步方向）';
+      else if (uiState.syncStatus === 'error') statusText = '🔴 雲端連線異常（本機儲存）';
+      else if (uiState.pendingSync) statusText = '🟠 有離線修改待補傳';
+
+      var diagHtml = '';
+      if (uiState.syncStatus === 'error') {
+        var se = uiState.syncError;
+        var rulesText = getRecommendedRulesText();
+        diagHtml =
+          '<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-2 text-rose-900">' +
+            '<div class="font-bold text-rose-700">⚠️ 連線診斷' + (se && se.code ? '（' + escapeHtml(se.code) + '）' : '') + '</div>' +
+            '<div class="leading-relaxed">' + escapeHtml(se ? se.hint : '連線失敗，請點擊下方按鈕重試。') + '</div>' +
+            (se && se.message ? '<div class="text-[10px] font-mono bg-white/80 border border-rose-200 rounded-lg p-2 break-all text-rose-700">' + escapeHtml(se.message) + '</div>' : '') +
+            '<div class="flex gap-2">' +
+              '<button onclick="retryCloudSync()" class="flex-1 py-1.5 rounded-lg bg-rose-600 text-white font-bold">🔄 立即重試連線</button>' +
+              '<button onclick="copyText(\'' + escapeJsStr(rulesText) + '\', \'已複製 Firestore 安全規則！\')" class="px-3 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-700 font-bold">📋 複製規則</button>' +
+            '</div>' +
+          '</div>';
+      } else if (uiState.syncStatus === 'conflict') {
+        diagHtml =
+          '<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2 text-amber-900">' +
+            '<div class="font-bold">⚠️ 偵測到本機離線修改與雲端版本衝突</div>' +
+            '<div class="flex gap-2">' +
+              '<button onclick="resolveSyncConflict(\'remote\')" class="flex-1 py-1.5 rounded-lg bg-brand text-white font-bold">採用雲端最新</button>' +
+              '<button onclick="resolveSyncConflict(\'local\')" class="flex-1 py-1.5 rounded-lg bg-amber-600 text-white font-bold">以本機覆蓋雲端</button>' +
+            '</div>' +
+          '</div>';
+      } else if (uiState.pendingSync && cfg) {
+        diagHtml =
+          '<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-amber-900">' +
+            '<span>尚有離線修改未上傳至雲端</span>' +
+            '<button onclick="retryCloudSync()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold shrink-0">☁️ 立即補傳</button>' +
+          '</div>';
+      }
+
       openModal(
         '<div class="flex items-center justify-between mb-3">' +
           '<h3 class="font-extrabold text-lg text-slate-900">☁️ 雲端同步與房間分享</h3>' +
@@ -975,9 +1171,11 @@
         '</div>' +
         '<div class="space-y-3 text-xs">' +
           '<div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1">' +
-            '<div><b>目前狀態：</b>' + (uiState.syncStatus === 'synced' ? '🟢 已連線雲端即時同步' : (uiState.pendingSync ? '🟠 有離線修改待補傳' : (uiState.syncStatus === 'error' ? '🔴 雲端連線異常（本機儲存）' : '⚪ 本機 localStorage 儲存'))) + '</div>' +
+            '<div><b>目前狀態：</b>' + statusText + '</div>' +
             '<div><b>最後儲存：</b>' + escapeHtml(lastStr) + '</div>' +
+            (cfg ? '<div class="text-[11px] text-slate-500"><b>Firebase 專案：</b>' + escapeHtml(cfg.projectId) + '</div>' : '') +
           '</div>' +
+          diagHtml +
           '<div><label class="block font-bold text-slate-700 mb-1">行程房間代碼（Room ID）</label>' +
             '<div class="flex gap-2">' +
               '<input id="sync-room-input" type="text" value="' + escapeHtml(uiState.roomId) + '" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none focus:border-brand">' +
@@ -990,6 +1188,7 @@
             '</div></div>' +
           '<details class="border border-slate-200 rounded-xl p-3 bg-slate-50/50"' + (!cfg ? ' open' : '') + '>' +
             '<summary class="font-bold text-slate-700 cursor-pointer">⚙️ 設定 Firebase Web Config（選填，開啟跨手機同步）</summary>' +
+            '<p class="text-[11px] text-slate-500 mt-1.5">可直接貼上 JSON 或 Firebase Console 的 <code>const firebaseConfig = { ... };</code> 程式碼。</p>' +
             '<textarea id="sync-fb-config" rows="4" placeholder=\'{"apiKey":"...","authDomain":"...","projectId":"..."}\' class="w-full mt-2 border border-slate-300 rounded-xl p-2 font-mono text-[11px] outline-none">' + escapeHtml(rawSaved) + '</textarea>' +
             '<div class="flex gap-2 mt-2">' +
               '<button onclick="saveFirebaseConfig()" class="flex-1 py-2 rounded-xl bg-brand text-white font-bold">儲存並啟用</button>' +
@@ -999,6 +1198,7 @@
           '<button onclick="openDownloadOnlineModal()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">🌐 下載此版線上版 HTML</button>' +
         '</div>'
       );
+      isSyncModalOpen = true;
     }
 
     function switchSyncRoom() {
@@ -1007,24 +1207,34 @@
       uiState.roomId = val.replace(/[^a-zA-Z0-9_-]/g, '-');
       safeSet(ROOM_KEY, uiState.roomId);
       closeModal();
-      if (fbDb && fbUser) { subscribeCloudRoom(); showToast('已切換房間：' + uiState.roomId); }
+      if (fbDb && fbMod) { subscribeCloudRoom(); showToast('已切換房間：' + uiState.roomId); }
+      else if (getFirebaseConfig()) { initFirebase(); showToast('已切換並連線房間：' + uiState.roomId); }
       else showToast('已更新房間代碼：' + uiState.roomId);
       renderHeader();
     }
     function saveFirebaseConfig() {
       var raw = (document.getElementById('sync-fb-config').value || '').trim();
       try {
-        var parsed = JSON.parse(raw);
-        if (!parsed.apiKey || !parsed.projectId) { showToast('JSON 需包含 apiKey 與 projectId'); return; }
+        var parsed = parseFirebaseConfigInput(raw);
+        if (!parsed || !parsed.apiKey || !parsed.projectId) { showToast('設定需包含 apiKey 與 projectId'); return; }
+        parsed.apiKey = String(parsed.apiKey).trim();
+        parsed.projectId = String(parsed.projectId).trim();
+        if (parsed.authDomain) parsed.authDomain = String(parsed.authDomain).trim();
         safeSet(FB_CONFIG_KEY, JSON.stringify(parsed));
-        showToast('已儲存設定，重新連線中…');
-        setTimeout(function() { window.location.reload(); }, 500);
-      } catch (e) { showToast('JSON 格式錯誤'); }
+        showToast('已儲存設定，正在連線雲端…');
+        initFirebase();
+      } catch (e) { showToast('Firebase 設定格式錯誤，請檢查貼上內容'); }
     }
     function clearFirebaseConfig() {
       safeDel(FB_CONFIG_KEY);
+      if (fbUnsup) { try { fbUnsup(); } catch (e) {} fbUnsup = null; }
+      fbDb = null; fbAuth = null; fbUser = null; fbAuthWarning = null;
+      uiState.syncStatus = 'local';
+      uiState.syncError = null;
+      uiState.pendingSync = false;
+      safeDel(PENDING_SYNC_KEY);
       showToast('已清除 Firebase 設定');
-      setTimeout(function() { window.location.reload(); }, 400);
+      refreshSyncUi();
     }
 
     // =========================================================================
@@ -1304,10 +1514,10 @@
     var tempPinMarker = null;
 
     var BASEMAPS = {
-      voyager: { name: '清爽旅遊地圖 (CARTO)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attr: '&copy; OSM &copy; CARTO' },
+      voyager: { name: '清爽旅遊地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' },
       osm: { name: '標準街道地圖 (OSM)', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '&copy; OSM' },
       satellite: { name: '衛星實景地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' },
-      dark: { name: '深色夜間地圖 (CARTO)', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attr: '&copy; OSM &copy; CARTO' }
+      dark: { name: '深色夜間地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' }
     };
 
     function initMap() {
@@ -1596,6 +1806,9 @@
     function getSyncBadgeHtml() {
       if (!uiState.isOnline) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 離線</button>';
       if (uiState.syncStatus === 'synced') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 text-[11px] font-bold">● 雲端同步</button>';
+      if (uiState.syncStatus === 'connecting') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 text-[11px] font-bold">● 連線中…</button>';
+      if (uiState.syncStatus === 'conflict') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-200 text-[11px] font-bold">● 版本衝突</button>';
+      if (uiState.syncStatus === 'error') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-[11px] font-bold">● 連線異常</button>';
       if (uiState.pendingSync) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 待補傳</button>';
       return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-600/60 text-slate-200 text-[11px] font-medium">● 本機儲存</button>';
     }
@@ -2343,8 +2556,8 @@
       var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg || '已複製'); } catch (e) {} ta.remove();
     }
-    function openModal(html) { document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-backdrop').classList.remove('hidden'); }
-    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+    function openModal(html) { isSyncModalOpen = false; document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-backdrop').classList.remove('hidden'); }
+    function closeModal() { isSyncModalOpen = false; document.getElementById('modal-backdrop').classList.add('hidden'); }
     function showToast(msg) {
       var c = document.getElementById('toast-container'); if (!c) return;
       var el = document.createElement('div');
@@ -2365,7 +2578,13 @@
 
     window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); deferredPrompt = e; renderPwaBanner(); });
     window.addEventListener('appinstalled', function() { deferredPrompt = null; renderPwaBanner(); showToast('已安裝至手機主畫面！'); });
-    window.addEventListener('online', function() { uiState.isOnline = true; renderHeader(); if (uiState.pendingSync && fbDb && fbUser) pushToCloud(false); showToast('網路已恢復'); });
+    window.addEventListener('online', function() {
+      uiState.isOnline = true;
+      renderHeader();
+      if (getFirebaseConfig() && (!fbDb || !fbMod || uiState.syncStatus === 'error')) initFirebase();
+      else if (uiState.pendingSync && fbDb && fbMod) pushToCloud(false);
+      showToast('網路已恢復');
+    });
     window.addEventListener('offline', function() { uiState.isOnline = false; renderHeader(); showToast('目前離線，已改用快取與估算'); });
     window.addEventListener('resize', function() { if (map) setTimeout(function() { map.invalidateSize(); }, 100); });
 
