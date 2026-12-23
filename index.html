@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>曼谷 × 北碧 7 日互動行程美食地圖（1/22–1/28）</title>
+  <meta name="description" content="曼谷與北碧府 7 日互動行程、25 間米其林與必比登美食、17 站 BTS/MRT/ARL 捷運導覽、景點間多交通工具與機場航班時間試算、點圖加點與雲端照片備份 PWA。">
+
+  <!-- PWA Manifest & Theme (strictly relative ./ paths) -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="background-color" content="#f1f5f9">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- iOS Safari App-Like Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="曼谷北碧7日">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="./icons/apple-touch-icon-167.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="./icons/apple-touch-icon-152.png">
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'] },
+            colors: { brand: { DEFAULT: '#0f766e', dark: '#115e59', light: '#ccfbf1', navy: '#0f172a' } }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%; height: 100vh; height: 100dvh; width: 100%;
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9; color: #0f172a;
+      overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+    }
+    .safe-top { padding-top: var(--sat); padding-left: var(--sal); padding-right: var(--sar); }
+    .safe-bottom { padding-bottom: var(--sab); padding-left: var(--sal); padding-right: var(--sar); }
+    .no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .scroll-touch { -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+
+    /* Prevent iOS auto-zoom on inputs */
+    body.mode-mobile input[type="text"],
+    body.mode-mobile input[type="search"],
+    body.mode-mobile input[type="time"],
+    body.mode-mobile input[type="password"],
+    body.mode-mobile input[type="url"],
+    body.mode-mobile select,
+    body.mode-mobile textarea { font-size: 16px; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    #app-shell {
+      width: 100%; height: 100%; height: 100vh; height: 100dvh;
+      background-color: #f8fafc; position: relative;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    body.mode-mobile { background-color: #0f172a; display: flex; justify-content: center; align-items: center; }
+    body.mode-mobile #app-shell { max-width: 480px; }
+    @media (min-width: 520px) {
+      body.mode-mobile { background: radial-gradient(circle at top, #1e293b, #0f172a); }
+      body.mode-mobile #app-shell {
+        height: 94vh; height: 94dvh; border-radius: 28px;
+        border: 4px solid #334155; box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    .custom-spot-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; color: #ffffff; font-weight: 800; font-size: 11px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35); border: 2.5px solid #ffffff;
+      transition: transform 0.15s ease; position: relative; line-height: 1;
+    }
+    .custom-spot-marker:hover { transform: scale(1.15); z-index: 9999 !important; }
+    .custom-spot-marker.is-alt { border-style: dashed; border-width: 2.5px; border-color: #fef08a; }
+    .custom-spot-marker .spot-day-mini {
+      position: absolute; top: -6px; right: -8px; font-size: 8px; font-weight: 800;
+      line-height: 1; padding: 2px 3px; border-radius: 9999px; color: #ffffff;
+      border: 1.5px solid #ffffff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+      white-space: nowrap;
+    }
+    .custom-food-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff; font-size: 13px; border: 2px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(217, 119, 6, 0.45);
+    }
+    .custom-transit-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 6px; color: #ffffff; font-weight: 700; font-size: 10px;
+      padding: 0 4px; border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); white-space: nowrap;
+    }
+    .route-endpoint-badge {
+      display: flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 9999px; color: #fff;
+      font-weight: 800; font-size: 11px; border: 2.5px solid #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .temp-pin-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; background: #ef4444; color: #fff; font-size: 16px;
+      border: 3px solid #fff; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.6);
+      animation: bouncePin 1s infinite alternate;
+    }
+    @keyframes bouncePin { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+    .active-route-dash { animation: dashFlow 1.2s linear infinite; }
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    .map-crosshair { cursor: crosshair !important; }
+    .icon-chip-active { border-color: #0f766e !important; background-color: #ccfbf1 !important; box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.25); }
+    .cat-chip-active { border-color: #0f766e !important; background-color: #0f766e !important; color: #ffffff !important; }
+
+    .bottom-sheet { transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    .bottom-sheet.closed { transform: translateY(110%); pointer-events: none; }
+    .bottom-sheet.open { transform: translateY(0); pointer-events: auto; }
+    .pc-right-panel { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .pc-right-panel.closed { transform: translateX(110%); pointer-events: none; }
+    .pc-right-panel.open { transform: translateX(0); pointer-events: auto; }
+    .touch-btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; }
+    .touch-btn:active { transform: scale(0.97); }
+    .leaflet-top, .leaflet-bottom { z-index: 400 !important; }
+    .leaflet-control-attribution { font-size: 9px !important; max-width: 65vw; }
+  </style>
+</head>
+<body class="mode-mobile">
+  <div id="app-shell">
+    <header id="top-header" class="bg-brand-navy text-white shrink-0 z-30 shadow-md safe-top no-select">
+      <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="font-extrabold text-sm">🇹🇭 曼谷 × 北碧 7 日行程載入中…</div>
+      </div>
+    </header>
+
+    <div id="pwa-banner-slot" class="shrink-0 z-30"></div>
+
+    <main id="main-workspace" class="flex-1 relative overflow-hidden flex min-h-0">
+      <aside id="pc-left-sidebar" class="hidden w-[395px] shrink-0 bg-white border-r border-slate-200 flex-col h-full z-20 shadow-sm">
+        <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs font-bold shrink-0 no-select">
+          <button onclick="setPcTab('itinerary')" id="pc-tab-itinerary" class="py-3 text-center border-b-2 border-brand text-brand bg-white">🗓️ 行程</button>
+          <button onclick="setPcTab('food')" id="pc-tab-food" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">🍜 25美食</button>
+          <button onclick="setPcTab('transit')" id="pc-tab-transit" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">🚇 17捷運</button>
+          <button onclick="setPcTab('checklist')" id="pc-tab-checklist" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">✅ 待辦</button>
+        </div>
+        <div id="pc-sidebar-body" class="flex-1 overflow-y-auto scroll-touch p-3 space-y-3 bg-slate-50/70"></div>
+      </aside>
+
+      <section id="map-wrapper" class="flex-1 relative h-full w-full">
+        <div id="map" class="w-full h-full z-10"></div>
+
+        <!-- Map Fallback if Leaflet CDN fails -->
+        <div id="map-fallback" class="hidden absolute inset-0 bg-slate-100 z-[410] flex flex-col items-center justify-center p-6 text-center">
+          <div class="text-3xl mb-2">🗺️</div>
+          <div class="font-bold text-slate-800 text-sm">地圖元件載入中或暫時無法連線</div>
+          <p class="text-xs text-slate-500 mt-1">行程清單、交通與航班時間試算、美食、捷運與待辦清單皆可正常使用。</p>
+          <button onclick="retryInitMap()" class="mt-3 px-4 py-2 rounded-xl bg-brand text-white text-xs font-bold">重新載入地圖</button>
+        </div>
+
+        <!-- Active Route Floating Pill -->
+        <div id="active-route-pill" class="hidden absolute bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[440] bg-slate-900/95 backdrop-blur text-white px-3.5 py-2 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2.5 max-w-[92%]">
+          <span id="active-route-pill-text" class="text-xs font-bold truncate">路線已顯示</span>
+          <button onclick="clearRouteHighlight()" class="shrink-0 bg-rose-500 hover:bg-rose-400 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">清除</button>
+        </div>
+
+        <!-- PC Map Top-Right Add-by-Click Toggle -->
+        <div id="pc-map-tools" class="hidden absolute top-3 right-3 z-[450] flex items-center gap-2 no-select">
+          <button onclick="openQuickPhotoModal()" class="px-3 py-1.5 rounded-full bg-white/95 hover:bg-amber-50 shadow-md border border-slate-200 text-xs font-bold text-slate-800">📸 隨手拍</button>
+          <button onclick="toggleAddOnClickMode()" id="pc-add-mode-btn" class="px-3 py-1.5 rounded-full bg-teal-600 text-white shadow-md border border-teal-700 text-xs font-bold">➕ 點圖加點：開</button>
+        </div>
+
+        <!-- Mobile Floating Top Map Controls -->
+        <div id="mobile-map-overlay" class="absolute top-3 left-3 right-3 z-[450] flex flex-col gap-2 pointer-events-none hidden">
+          <div class="flex gap-2 pointer-events-auto">
+            <div class="flex-1 bg-white/95 backdrop-blur rounded-xl shadow-md border border-slate-200 flex items-center px-3">
+              <span class="text-slate-400 mr-2">🔍</span>
+              <input id="mobile-map-search" type="search" placeholder="搜尋地點、機場(TPE/DMK)或座標..." class="w-full py-2 text-sm bg-transparent outline-none" onkeydown="if(event.key==='Enter') handleUniversalSearch(this.value)">
+              <button onclick="handleUniversalSearch(document.getElementById('mobile-map-search').value)" class="text-brand font-bold text-xs px-2 py-1 shrink-0">搜尋</button>
+            </div>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1 no-select">
+            <button onclick="focusRegion('all')" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-700 border border-slate-200 whitespace-nowrap">🇹🇭 全覽</button>
+            <button onclick="focusRegion('bkk')" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-700 border border-slate-200 whitespace-nowrap">🏙️ 曼谷+BTS</button>
+            <button onclick="focusRegion('kan')" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-700 border border-slate-200 whitespace-nowrap">🌿 北碧府</button>
+            <button onclick="toggleLayer('food')" id="mob-lyr-food" class="px-3 py-1.5 rounded-full bg-amber-500 text-white shadow text-xs font-bold whitespace-nowrap">🍜 美食</button>
+            <button onclick="toggleLayer('transit')" id="mob-lyr-transit" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white shadow text-xs font-bold whitespace-nowrap">🚇 捷運</button>
+            <button onclick="toggleAddOnClickMode()" id="mob-add-mode-btn" class="px-3 py-1.5 rounded-full bg-teal-600 text-white shadow text-xs font-bold whitespace-nowrap">➕ 點圖加點</button>
+            <button onclick="openQuickPhotoModal()" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-800 border border-slate-200 whitespace-nowrap">📸 隨手拍</button>
+          </div>
+        </div>
+
+        <!-- Map Legend (PC Only) -->
+        <div id="pc-map-legend" class="hidden flex-col gap-1.5 absolute bottom-4 left-4 z-[420] bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-slate-200 text-xs max-w-[235px] no-select">
+          <div class="font-bold text-slate-800 flex items-center justify-between">
+            <span>📍 圖例與快速篩選</span>
+            <button onclick="setDayFilter('all')" class="text-[11px] text-brand hover:underline">顯示全部</button>
+          </div>
+          <div id="legend-days" class="grid grid-cols-2 gap-1"></div>
+          <div class="border-t border-slate-200 pt-1.5 mt-0.5 flex flex-wrap gap-2 text-[11px] text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>米其林/必比登</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>BTS/MRT</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full border-2 border-dashed border-amber-400 bg-slate-600 inline-block"></span>二選一</span>
+          </div>
+        </div>
+      </section>
+
+      <aside id="pc-right-panel" class="pc-right-panel closed hidden fixed md:absolute top-0 right-0 w-[420px] max-w-[95vw] h-full bg-white border-l border-slate-200 shadow-2xl z-[500] flex-col">
+        <div id="pc-right-panel-content" class="flex-1 overflow-y-auto scroll-touch flex flex-col"></div>
+      </aside>
+
+      <section id="pc-kanban-view" class="hidden absolute inset-0 bg-slate-100 z-[460] flex-col overflow-hidden">
+        <div id="kanban-header" class="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
+        <div id="kanban-columns" class="flex-1 overflow-x-auto overflow-y-hidden p-4 flex gap-4 scroll-touch"></div>
+      </section>
+
+      <section id="mobile-page-container" class="hidden absolute inset-0 bg-slate-50 z-[460] overflow-y-auto scroll-touch pb-6"></section>
+
+      <div id="mobile-bottom-sheet" class="bottom-sheet closed absolute left-0 right-0 bottom-0 max-h-[82%] bg-white rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.22)] z-[550] flex flex-col border-t border-slate-200 safe-bottom">
+        <div class="w-full flex justify-center pt-2.5 pb-1.5 shrink-0 cursor-pointer" onclick="closeDetailPanel()">
+          <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
+        </div>
+        <div id="mobile-bottom-sheet-content" class="flex-1 overflow-y-auto scroll-touch px-2 pb-6"></div>
+      </div>
+    </main>
+
+    <nav id="mobile-bottom-nav" class="bg-white/95 backdrop-blur border-t border-slate-200 shrink-0 z-[520] grid grid-cols-4 safe-bottom shadow-[0_-2px_12px_rgba(0,0,0,0.06)] no-select">
+      <button onclick="setMobileTab('itinerary')" id="mob-nav-itinerary" class="py-2 flex flex-col items-center justify-center gap-0.5 text-brand font-bold relative">
+        <span class="text-xl leading-none">🗓️</span><span class="text-[11px]">行程</span>
+      </button>
+      <button onclick="setMobileTab('map')" id="mob-nav-map" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
+        <span class="text-xl leading-none">🗺️</span><span class="text-[11px]">地圖</span>
+      </button>
+      <button onclick="setMobileTab('explore')" id="mob-nav-explore" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
+        <span class="text-xl leading-none">🍜</span><span class="text-[11px]">美食/捷運</span>
+      </button>
+      <button onclick="setMobileTab('settings')" id="mob-nav-settings" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
+        <span class="text-xl leading-none">⚙️</span><span class="text-[11px]">設定/待辦</span>
+        <span id="mob-todo-badge" class="hidden absolute top-1 right-4 bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full leading-4">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[900] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[88dvh] overflow-y-auto scroll-touch p-5"></div>
+  </div>
+
+  <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 z-[1000] pointer-events-none flex flex-col gap-2 items-center w-[90vw] max-w-sm" style="top: calc(var(--sat) + 64px);"></div>
+
+  <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)">
+  <input type="file" id="photo-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFilesSelected(event)">
+  <input type="file" id="photo-gallery-input" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(event)">
+
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN COMPLETE ORIGINAL DATA
+    // =========================================================================
+    const DAY_META = {
+      1: { day: 1, date: '1/22（五）', title: '出發日', color: '#4F46E5', short: 'D1' },
+      2: { day: 2, date: '1/23（六）', title: '曼谷自由行', color: '#E11D48', short: 'D2' },
+      3: { day: 3, date: '1/24（日）', title: '曼谷→北碧', color: '#D97706', short: 'D3' },
+      4: { day: 4, date: '1/25（一）', title: '北碧經典線', color: '#059669', short: 'D4' },
+      5: { day: 5, date: '1/26（二）', title: '愛侶灣或替代', color: '#0891B2', short: 'D5' },
+      6: { day: 6, date: '1/27（三）', title: '北碧→曼谷', color: '#7C3AED', short: 'D6' },
+      7: { day: 7, date: '1/28（四）', title: '回程日', color: '#2563EB', short: 'D7' }
+    };
+
+    const DEFAULT_SPOTS = [
+      // Day 1
+      {
+        id: 'sp-1', day: 1, name: '素萬那普國際機場（抵達）', lat: 13.6915, lng: 100.7501,
+        time: '18:50 TG635 起飛 → 21:45 抵達', status: '待確認', category: '交通',
+        transit: '機場接送前往飯店 / ARL Suvarnabhumi A1',
+        notes: '15:00 台灣端交通未定（自駕竹南→桃機＋U Bear 免費停車，或包車來回約 NT$4,100 二選一）。18:50 搭 TG635 飛曼谷，21:45 抵達後搭機場接送前往 Mii Hotel Srinakarin。',
+        nearbyFood: ['Magic Food Point（1樓8號門）', 'S&P Restaurant', 'ChaTraMue 手標泰奶'],
+        nearbySpots: ['SuperRich 換匯櫃檯（B1 層）', 'Central Village Outlet']
+      },
+      {
+        id: 'sp-2', day: 1, name: 'Mii Hotel Srinakarin（連住2晚）', lat: 13.6889, lng: 100.6481,
+        time: '晚間入住（1/22–1/24 連住 2 晚）', status: '待確認', category: '住宿',
+        transit: 'MRT 黃線 Suan Luang Rama IX（步行約8分）／BTS 淺綠線 Udom Suk E12（車程約12–15分）',
+        notes: '未訂妥。連住 2 晚，兩間雙人房含早餐。',
+        nearbyFood: ['席娜卡琳火車鐵道夜市美食區', 'Seacon Square 商場餐廳', 'Paradise Park 美食街'],
+        nearbySpots: ['席娜卡琳火車鐵道夜市', 'Seacon Square', '拉瑪九世皇家公園']
+      },
+      // Day 2
+      {
+        id: 'sp-3', day: 2, name: '洽圖洽週末市集', lat: 13.7999, lng: 100.5506,
+        time: '上午（全天不包車）', status: '已確認', category: '市集購物',
+        transit: 'BTS Mo Chit N8 出口1 / MRT Kamphaeng Phet 出口2',
+        notes: '自由行。全球最大週末市集，建議上午較涼爽時逛。',
+        nearbyFood: ['Coco JJ 椰子冰淇淋', 'Viva 8 西班牙海鮮燉飯', '炭烤豬肉串＆泰奶'],
+        nearbySpots: ['Or Tor Kor 市場', 'Mixt Chatuchak', 'Bang Sue Junction 紅樓']
+      },
+      {
+        id: 'sp-4', day: 2, name: 'Or Tor Kor 市場（榴槤備案）', lat: 13.7975, lng: 100.5476,
+        time: '上午順遊', status: '二選一', category: '美食市場',
+        transit: 'MRT Kamphaeng Phet 出口3',
+        notes: '榴槤看品質（二選一）。現場若品質優良先吃，否則等 1/27 晚上去 On Nut 水果攤吃。',
+        nearbyFood: ['頂級現剝金枕頭/干堯榴槤攤', 'Sudjai Kai Yang 炭烤雞', '現烤大頭蝦＆泰式點心'],
+        nearbySpots: ['洽圖洽週末市集', 'Bang Sue Junction 紅樓']
+      },
+      {
+        id: 'sp-5', day: 2, name: 'Bonnie Studio Siam Square（美甲）', lat: 13.7445, lng: 100.5332,
+        time: '13:00 預約', status: '待確認', category: '美甲體驗',
+        transit: 'BTS Siam CEN 出口2/6',
+        notes: '待確認預約。位於暹羅廣場核心區。',
+        nearbyFood: ['Somtam Nua', 'After You', 'Karun Thai Tea', 'Inter Restaurant'],
+        nearbySpots: ['Siam Paragon', 'Siam Center & Discovery', 'BACC 藝術文化中心']
+      },
+      {
+        id: 'sp-6', day: 2, name: '【下午二選一 A】奇隆／CentralWorld／四面佛／Big C', lat: 13.7466, lng: 100.5393,
+        time: '下午（二選一方案 A）', status: '二選一', category: '購物參拜',
+        transit: 'BTS Chit Lom E1 空中走廊',
+        notes: '二選一未定。逛街採買伴手禮與參拜四面佛。',
+        nearbyFood: ['紅大哥水門海南雞飯', 'Thong Smith 船麵', 'Pang Cha 泰奶刨冰'],
+        nearbySpots: ['四面佛', 'Big C Supercenter Ratchadamri', 'Gaysorn Village & 水門市場']
+      },
+      {
+        id: 'sp-7', day: 2, name: '【下午二選一 B】唐人街源順買胡椒', lat: 13.7408, lng: 100.5097,
+        time: '15:00 抵達，16:00 前離開搭藍旗船', status: '二選一', category: '老店採買',
+        transit: 'MRT Wat Mangkon 出口1／拉查翁碼頭搭藍旗船去 ICONSIAM',
+        notes: '二選一未定。源順老店買胡椒粉，之後步行至拉查翁碼頭 N5 搭船。',
+        nearbyFood: ['益生老店', 'Nay Mong 蚵仔煎', '陳億粿條'],
+        nearbySpots: ['拉查翁碼頭 N5', '松瓦路文青老街', '龍蓮寺']
+      },
+      {
+        id: 'sp-8', day: 2, name: 'ICONSIAM 暹羅天地', lat: 13.7267, lng: 100.5101,
+        time: '晚上（結束後叫 Grab 回飯店）', status: '已確認', category: '河岸商場',
+        transit: 'BTS 金線 Charoen Nakhon G2 / 深綠線 Saphan Taksin 轉船',
+        notes: '自由行。逛室內水上市場與欣賞昭披耶河夜景。',
+        nearbyFood: ['SookSiam 室內水上市場', 'Thipsamai 鬼門炒河粉（6樓）', "Kub Kao' Kub Pla", '% Arabica'],
+        nearbySpots: ['River Park 水舞秀', 'Apple Store 河景露台', 'ICS 商場']
+      },
+      // Day 3
+      {
+        id: 'sp-9', day: 3, name: '佛統大塔', lat: 13.8196, lng: 100.0601,
+        time: '早上（10人座北碧4日包車 Day 1）', status: '待確認', category: '古蹟地標',
+        transit: '10人座包車',
+        notes: '包車未訂。世界最高佛塔之一，曼谷前往北碧順遊必訪。',
+        nearbyFood: ['佛統古早味脆皮燒肉飯', '泰式豬腳飯', '佛統蜜柚'],
+        nearbySpots: ['佛統大塔國家博物館', '薩南จันทร์宮殿']
+      },
+      {
+        id: 'sp-10', day: 3, name: '佛統火山蝦午餐', lat: 13.8178, lng: 100.0365,
+        time: '中午午餐', status: '已確認', category: '必吃美食',
+        transit: '10人座包車（Kung Ob Phu Khao Fai）',
+        notes: '規劃行程。招牌火焰火山烤大頭蝦。',
+        nearbyFood: ['招牌火山烤大頭蝦', '蟹肉炒飯＆冬蔭功', '酥炸軟殼蟹'],
+        nearbySpots: ['佛統大塔', 'Bubble in the Forest / After the Rain 咖啡廳']
+      },
+      {
+        id: 'sp-11', day: 3, name: '茉莉之城 Mallika City', lat: 14.0518, lng: 99.3832,
+        time: '下午', status: '已確認', category: '文化園區',
+        transit: '10人座包車',
+        notes: '規劃行程。拉瑪五世時期復古泰式文化園區，可換穿泰服拍照。',
+        nearbyFood: ['古早味手工泰式花形甜點', '古法炭火炒河粉', '泰式草本冰茶'],
+        nearbySpots: ['巴沙孟獅歷史公園', '桂河畔特色咖啡廳']
+      },
+      {
+        id: 'sp-12', day: 3, name: 'Dheva Mantra Resort（連住3晚）', lat: 14.0359, lng: 99.5129,
+        time: '傍晚入住（1/24–1/27 連住 3 晚）', status: '待確認', category: '度假村住宿',
+        transit: '10人座包車',
+        notes: '未訂妥。兩間雙人房含早餐，距桂河大橋僅 5 分鐘。',
+        nearbyFood: ['Rice Barge Terrace', 'Keeree Tara 河岸景觀餐廳', 'Khrua Chuk Don 河畔海鮮熱炒'],
+        nearbySpots: ['桂河大橋', '北碧盟軍戰俘公墓＆鐵路博物館']
+      },
+      // Day 4
+      {
+        id: 'sp-13', day: 4, name: '北碧天空玻璃棧道', lat: 14.0209, lng: 99.5276,
+        time: '上午', status: '已確認', category: '景觀地標',
+        transit: '10人座包車（Song Kwae Skywalk）',
+        notes: '規劃行程。俯瞰桂河交匯處的透明玻璃觀景步道。',
+        nearbyFood: ['河畔木筏水上餐廳', 'Pak Phraek 老街咖啡＆麵攤'],
+        nearbySpots: ['Pak Phraek 百年老街', '北碧城門']
+      },
+      {
+        id: 'sp-14', day: 4, name: '桂河大橋', lat: 14.0410, lng: 99.5038,
+        time: '上午', status: '已確認', category: '歷史名勝',
+        transit: '10人座包車',
+        notes: '規劃行程。二戰著名歷史地標，可走上鐵軌拍照。',
+        nearbyFood: ['Keeree Tara', '橋頭河岸咖啡館', '橋頭市集烤香蕉＆椰子冰'],
+        nearbySpots: ['二戰與藝術博物館', '泰緬鐵路中心博物館']
+      },
+      {
+        id: 'sp-15', day: 4, name: '死亡鐵路火車（譚卡賽崖壁高架橋）', lat: 14.1046, lng: 99.1670,
+        time: '中午～下午（依火車班次）', status: '已確認', category: '鐵道體驗',
+        transit: '火車體驗＋包車接駁',
+        notes: '規劃行程。搭乘經典泰緬鐵路經過懸崖木棧道。',
+        nearbyFood: ['Tham Krasae 河景餐廳', '車站市集現剖椰子＆芒果冰沙'],
+        nearbySpots: ['譚卡賽洞穴', '桂河長尾船遊河']
+      },
+      {
+        id: 'sp-16', day: 4, name: '北碧野生動物園 Safari Park', lat: 14.2877, lng: 99.5122,
+        time: '下午（與騎大象互斥）', status: '二選一', category: '動物園體驗',
+        transit: '10人座包車',
+        notes: '與騎大象互斥。若要騎大象須換掉 Safari Park；吉普車長頸鹿合影須提前預約。',
+        nearbyFood: ['園區附設餐廳', 'Bo Phloi 鎮上船麵店'],
+        nearbySpots: ['獅子/老虎區', 'Bo Phloi 藍寶石小鎮']
+      },
+      {
+        id: 'sp-17', day: 4, name: '北碧夜市（JJ Night Market）', lat: 14.0287, lng: 99.5245,
+        time: '晚上', status: '已確認', category: '在地夜市',
+        transit: '10人座包車 / 雙條車',
+        notes: '規劃行程。北碧火車站旁熱鬧在地夜市。',
+        nearbyFood: ['炭烤大頭蝦＆烤串', '香蕉煎餅＆芒果糯米飯', '現打水果冰沙'],
+        nearbySpots: ['北碧火車站', '北碧盟軍戰俘公墓']
+      },
+      // Day 5
+      {
+        id: 'sp-18', day: 5, name: '【方案 A】愛侶灣瀑布一日遊', lat: 14.3693, lng: 99.1445,
+        time: '08:00 出發（取代桑卡布里）', status: '二選一', category: '自然景觀',
+        transit: '10人座包車',
+        notes: '二選一未定。七層翡翠色階梯瀑布，建議攜帶泳衣與防滑鞋。',
+        nearbyFood: ['國家公園入口處泰式美食區（注意第2層以上禁帶食物）', '冰椰子'],
+        nearbySpots: ['詩納卡琳大壩', '地獄火通道']
+      },
+      {
+        id: 'sp-19', day: 5, name: '【方案 A 順路】地獄火通道', lat: 14.3547, lng: 98.9532,
+        time: '下午（愛侶灣回程順路）', status: '二選一', category: '二戰歷史',
+        transit: '10人座包車（免費中文語音導覽）',
+        notes: '搭配愛侶灣。免費提供中文語音導覽，深入了解泰緬鐵路歷史。',
+        nearbyFood: ['紀念館外山景小咖啡站', 'Sai Yok 公路泰菜館'],
+        nearbySpots: ['欣達天然溫泉', '賽育諾瀑布']
+      },
+      {
+        id: 'sp-20', day: 5, name: '【替代方案 B】ElephantsWorld 大象世界', lat: 14.0938, lng: 99.4063,
+        time: '半日體驗（與愛侶灣二選一）', status: '二選一', category: '動物保育',
+        transit: '10人座包車',
+        notes: '替代方案 · 1,800 THB/人。友善大象庇護所，備餐、餵食、幫大象洗澡。',
+        nearbyFood: ['園區泰式自助午餐', 'The Village Farm To Café'],
+        nearbySpots: ['The Village Farm To Café', 'Dheva Mantra 泳池與 Spa']
+      },
+      // Day 6
+      {
+        id: 'sp-21', day: 6, name: '虎穴寺（Wat Tham Suea）', lat: 13.9522, lng: 99.6050,
+        time: '上午（包車 Day 4）', status: '已確認', category: '壯麗寺廟',
+        transit: '10人座包車',
+        notes: '規劃行程。金色巨佛與稻田全景，可搭纜車上山。',
+        nearbyFood: ['MEENA Café', '山下米粉湯＆冰椰子'],
+        nearbySpots: ['Wat Tham Khao Noi 中式佛寺', '百年巨型雨豆樹']
+      },
+      {
+        id: 'sp-22', day: 6, name: 'MEENA Café 稻田咖啡', lat: 13.9554, lng: 99.6012,
+        time: '上午順遊（下午包車回曼谷）', status: '已確認', category: '景觀咖啡',
+        transit: '10人座包車',
+        notes: '規劃行程。人氣稻田木棧道咖啡廳，遠眺虎穴寺。',
+        nearbyFood: ['冰抹茶拿鐵＆泰奶', '打拋豬簡餐', '手工千層蛋糕'],
+        nearbySpots: ['虎穴寺', 'Rak Na Café']
+      },
+      {
+        id: 'sp-23', day: 6, name: 'Cross Vibe Bangkok Sukhumvit（入住1晚）', lat: 13.7029, lng: 100.6004,
+        time: '下午包車回曼谷入住', status: '待確認', category: '住宿',
+        transit: 'BTS On Nut E9 出口2（步行約5分）',
+        notes: '未訂妥。入住 1 晚，交通便利、鄰近按摩街與夜市。',
+        nearbyFood: ['Best Beef', 'Century Plaza 美食', '巷弄小吃'],
+        nearbySpots: ['On Nut 平價按摩一條街（Soi 77/1）', "Lotus's On Nut"]
+      },
+      {
+        id: 'sp-24', day: 6, name: 'On Nut 水果攤（吃榴槤）', lat: 13.7062, lng: 100.6014,
+        time: '晚上', status: '已確認', category: '在地美食',
+        transit: 'BTS On Nut E9 出口1',
+        notes: '規劃行程。勿將榴槤帶進飯店房間。',
+        nearbyFood: ['現剝金枕頭榴槤', '芒果糯米飯＆山竹', '巷口海南雞飯＆沙嗲串'],
+        nearbySpots: ['On Nut 按摩一條街', 'Century The Movie Plaza']
+      },
+      {
+        id: 'sp-25', day: 6, name: 'On Nut Big C Extra（買五塔標行軍散）', lat: 13.7095, lng: 100.6050,
+        time: '晚上採買', status: '已確認', category: '藥局採買',
+        transit: 'BTS On Nut E9 出口1步行約8分',
+        notes: '規劃行程。採買藥妝、五塔標行軍散與零食伴手禮。',
+        nearbyFood: ['Big C 館內美食街', "Swensen's 冰淇淋", 'MK 火鍋'],
+        nearbySpots: ['Habito Mall', '鬼妻廟 Wat Mahabut']
+      },
+      // Day 7
+      {
+        id: 'sp-26', day: 7, name: '素萬那普國際機場（回程返台）', lat: 13.6885, lng: 100.7501,
+        time: '上午送機 → 12:40 TG634 起飛 → 17:20 抵台', status: '待確認', category: '交通返程',
+        transit: '機場送機',
+        notes: '建議最晚 09:30 出發，退稅須於託運行李前至 4 樓 10 號門海關蓋章。',
+        nearbyFood: ['After You（管制區內）', 'ChaTraMue', 'Mango Tree Kitchen'],
+        nearbySpots: ['King Power 免稅店', 'VAT Refund 領款櫃檯']
+      }
+    ];
+
+    const MICHELIN_FOOD = [
+      { id: 'f-1', name: 'Sorn', badge: '米其林三星', type: '星級', lat: 13.7262, lng: 100.5678, dish: '泰南精緻宮廷料理', price: '$$$$', transit: 'BTS Phrom Phong', area: '曼谷' },
+      { id: 'f-2', name: 'Baan Tepa', badge: '米其林二星', type: '星級', lat: 13.7605, lng: 100.6352, dish: '永續從農場到餐桌現代泰菜', price: '$$$$', transit: 'Ramkhamhaeng 區（建議叫車）', area: '曼谷' },
+      { id: 'f-3', name: 'Jay Fai 痣姐熱炒', badge: '米其林一星', type: '星級', lat: 13.7526, lng: 100.5048, dish: '傳奇蟹肉歐姆蛋、冬蔭功', price: '$$$', transit: 'MRT Sam Yot（步行約10分）', area: '曼谷' },
+      { id: 'f-4', name: 'Potong 普通', badge: '米其林一星', type: '星級', lat: 13.7409, lng: 100.5076, dish: '唐人街百年中藥行泰中創意料理', price: '$$$$', transit: 'MRT Wat Mangkon', area: '曼谷' },
+      { id: 'f-5', name: 'Saneh Jaan', badge: '米其林一星', type: '星級', lat: 13.7393, lng: 100.5468, dish: '經典皇室古法泰菜', price: '$$$', transit: 'BTS Phloen Chit', area: '曼谷' },
+      { id: 'f-6', name: 'GOAT Bangkok', badge: '米其林一星', type: '星級', lat: 13.7279, lng: 100.5889, dish: '泰式在地食材季節套餐', price: '$$$$', transit: 'BTS Ekkamai', area: '曼谷' },
+      { id: 'f-7', name: '紅大哥水門海南雞飯 Go-Ang', badge: '必比登', type: '必比登', lat: 13.7495, lng: 100.5407, dish: '水門經典粉紅制服海南雞飯', price: '$', transit: 'BTS Chit Lom', area: '曼谷' },
+      { id: 'f-8', name: 'Jeh O Chula 媽媽麵', badge: '必比登', type: '必比登', lat: 13.7426, lng: 100.5225, dish: '宵夜人氣冬蔭功海鮮媽媽麵、脆皮燒肉', price: '$$', transit: 'BTS National Stadium', area: '曼谷' },
+      { id: 'f-9', name: 'Polo Fried Chicken 炸雞', badge: '必比登', type: '必比登', lat: 13.7327, lng: 100.5484, dish: '滿滿炸蒜酥招牌泰式炸雞', price: '$', transit: '近倫披尼公園 / MRT Lumphini', area: '曼谷' },
+      { id: 'f-10', name: 'Thipsamai 鬼門炒河粉（ICONSIAM 6F）', badge: '必比登', type: '必比登', lat: 13.7267, lng: 100.5103, dish: '招牌蛋包大蝦炒河粉、現榨柳橙汁', price: '$$', transit: 'BTS Charoen Nakhon G2', area: '曼谷' },
+      { id: 'f-11', name: 'Nay Mong 蚵仔煎', badge: '必比登', type: '必比登', lat: 13.7420, lng: 100.5105, dish: '唐人街脆皮/軟嫩雙口感蚵仔煎', price: '$', transit: 'MRT Wat Mangkon', area: '曼谷' },
+      { id: 'f-12', name: '陳億粿條 Kuay Jab Nay Lek', badge: '必比登', type: '必比登', lat: 13.7406, lng: 100.5089, dish: '濃郁胡椒脆皮燒肉粿汁', price: '$', transit: '唐人街 / MRT Wat Mangkon', area: '曼谷' },
+      { id: 'f-13', name: 'Here Hai 蟹肉炒飯', badge: '必比登', type: '必比登', lat: 13.7339, lng: 100.5877, dish: '爆量蟹肉炒飯、烤皮皮蝦', price: '$$', transit: 'BTS Ekkamai', area: '曼谷' },
+      { id: 'f-14', name: 'Wattana Panich 牛肉麵', badge: '必比登', type: '必比登', lat: 13.7330, lng: 100.5878, dish: '傳承50年巨鍋老滷牛肉湯麵', price: '$', transit: 'BTS Ekkamai', area: '曼谷' },
+      { id: 'f-15', name: 'Pe Aor 龍蝦冬蔭功麵', badge: '人氣必吃', type: '人氣名店', lat: 13.7549, lng: 100.5305, dish: '濃郁奶香蝦膏龍蝦酸辣麵', price: '$$', transit: 'BTS Ratchathewi', area: '曼谷' },
+      { id: 'f-16', name: 'NARA Thai Cuisine（CentralWorld）', badge: '米其林推薦', type: '人氣名店', lat: 13.7465, lng: 100.5396, dish: '經典泰菜、咖哩炒蟹、泰奶冰', price: '$$', transit: 'BTS Chit Lom', area: '曼谷' },
+      { id: 'f-17', name: 'Somtam Nua 暹羅青木瓜', badge: '人氣名店', type: '人氣名店', lat: 13.7448, lng: 100.5335, dish: '招牌泰式炸雞、青木瓜沙拉', price: '$$', transit: 'BTS Siam', area: '曼谷' },
+      { id: 'f-18', name: 'Thong Smith 和牛船麵', badge: '人氣名店', type: '人氣名店', lat: 13.7463, lng: 100.5391, dish: '船麵界愛馬仕澳洲和牛船麵（CentralWorld）', price: '$$', transit: 'BTS Chit Lom', area: '曼谷' },
+      { id: 'f-19', name: 'Rongros 鄭王廟河景泰菜', badge: '米其林推薦', type: '人氣名店', lat: 13.7453, lng: 100.4910, dish: '直望鄭王廟夕陽絕景泰菜', price: '$$$', transit: 'MRT Sanam Chai', area: '曼谷' },
+      { id: 'f-20', name: 'Supanniga Eating Room', badge: '米其林推薦', type: '人氣名店', lat: 13.7455, lng: 100.4913, dish: '東部傳統古法泰菜、馬散麻咖哩', price: '$$$', transit: 'MRT Sanam Chai', area: '曼谷' },
+      { id: 'f-21', name: 'After You 泰奶刨冰', badge: '甜點名店', type: '人氣名店', lat: 13.7461, lng: 100.5349, dish: '招牌泰奶刨冰、蜜糖吐司（Siam Paragon）', price: '$$', transit: 'BTS Siam', area: '曼谷' },
+      { id: 'f-22', name: 'Sudjai Kai Yang 炭烤雞', badge: 'Or Tor Kor 必吃', type: '人氣名店', lat: 13.7976, lng: 100.5477, dish: '市場最強炭烤雞腿與青木瓜', price: '$', transit: 'MRT Kamphaeng Phet', area: '曼谷' },
+      { id: 'f-23', name: '佛統火山蝦 Kung Ob Phu Khao Fai', badge: '佛統名店', type: '北碧順路', lat: 13.8178, lng: 100.0365, dish: '火焰圓錐鐵鍋烤泰國大頭蝦', price: '$$', transit: '北碧包車順路', area: '佛統/北碧' },
+      { id: 'f-24', name: 'Keeree Tara 桂河景觀餐廳', badge: '北碧名店', type: '北碧順路', lat: 14.0414, lng: 99.5032, dish: '桂河大橋第一排精緻河景泰菜', price: '$$', transit: '桂河大橋旁', area: '佛統/北碧' },
+      { id: 'f-25', name: 'Khrua Chuk Don 河畔熱炒', badge: '北碧在地名店', type: '北碧順路', lat: 14.0176, lng: 99.5270, dish: '在地人推薦平價河畔泰式海鮮熱炒', price: '$', transit: '北碧市區河畔', area: '佛統/北碧' }
+    ];
+
+    const TRANSIT_LINES = [
+      {
+        name: 'BTS 淺綠線 (Sukhumvit Line)', color: '#65B32E',
+        coords: [
+          [13.8023, 100.5538], [13.7796, 100.5446], [13.7627, 100.5371], [13.7568, 100.5337],
+          [13.7456, 100.5341], [13.7441, 100.5430], [13.7370, 100.5603], [13.7305, 100.5698],
+          [13.7196, 100.5852], [13.7058, 100.6010], [13.6801, 100.6096]
+        ]
+      },
+      {
+        name: 'BTS 深綠線 (Silom Line)', color: '#00827F',
+        coords: [
+          [13.7456, 100.5341], [13.7285, 100.5343], [13.7224, 100.5293], [13.7188, 100.5142]
+        ]
+      },
+      {
+        name: 'BTS 金線 (Gold Line)', color: '#D4A017',
+        coords: [
+          [13.7210, 100.5028], [13.7263, 100.5105], [13.7322, 100.5090]
+        ]
+      }
+    ];
+
+    const TRANSIT_GUIDE = [
+      { id: 'tr-1', code: 'N8', line: 'BTS 淺綠線', color: '#65B32E', name: 'Mo Chit 蒙奇站', lat: 13.8023, lng: 100.5538, spots: '洽圖洽週末市集、洽圖洽公園', food: 'Coco JJ 椰子冰、Viva 8', tip: 'Day 2 上午逛洽圖洽由出口 1 步行最快。' },
+      { id: 'tr-2', code: 'N5', line: 'BTS 淺綠線', color: '#65B32E', name: 'Ari 阿里站', lat: 13.7796, lng: 100.5446, spots: '文青咖啡街、Gump Ari', food: 'Lay Lao 米其林泰東北菜', tip: '曼谷人氣文青散步區。' },
+      { id: 'tr-3', code: 'N3', line: 'BTS 淺綠線', color: '#65B32E', name: 'Victory Monument 勝利紀念碑', lat: 13.7627, lng: 100.5371, spots: '勝利紀念碑圓環、船麵一條街', food: '人氣 15 銖小碗船麵', tip: '轉乘迷你巴士與品嚐平價船麵。' },
+      { id: 'tr-4', code: 'N2', line: 'BTS 淺綠線', color: '#65B32E', name: 'Phaya Thai 帕亞泰站', lat: 13.7568, lng: 100.5337, spots: '機場快線 ARL 轉乘樞紐', food: 'Factory Coffee 冠軍咖啡', tip: '機場快線進市區轉乘 BTS 核心站。' },
+      { id: 'tr-5', code: 'CEN', line: 'BTS 轉乘中心', color: '#65B32E', name: 'Siam 暹羅站', lat: 13.7456, lng: 100.5341, spots: 'Siam Square、Siam Paragon、Bonnie Studio', food: 'Somtam Nua、After You、Karun', tip: 'Day 2 13:00 美甲預約於出口 2/6。' },
+      { id: 'tr-6', code: 'E1', line: 'BTS 淺綠線', color: '#65B32E', name: 'Chit Lom 奇隆站', lat: 13.7441, lng: 100.5430, spots: '四面佛、CentralWorld、Big C', food: '紅大哥海南雞飯、Thong Smith、NARA', tip: 'Day 2 下午方案 A 走空中走廊直達。' },
+      { id: 'tr-7', code: 'E4', line: 'BTS 淺綠線', color: '#65B32E', name: 'Asok 阿索克站', lat: 13.7370, lng: 100.5603, spots: 'Terminal 21 航站百貨', food: 'Pier 21 平價美食街', tip: '與 MRT Sukhumvit 交會大站。' },
+      { id: 'tr-8', code: 'E5', line: 'BTS 淺綠線', color: '#65B32E', name: 'Phrom Phong 澎蓬站', lat: 13.7305, lng: 100.5698, spots: 'EMSPHERE、EmQuartier、Emporium', food: 'Sorn（米其林三星）、榮泰米粉湯', tip: '貴婦百貨商圈與高級餐廳聚落。' },
+      { id: 'tr-9', code: 'E7', line: 'BTS 淺綠線', color: '#65B32E', name: 'Ekkamai 伊卡邁站', lat: 13.7196, lng: 100.5852, spots: 'Gateway 百貨、東區巴士站', food: 'Here Hai 蟹肉炒飯、Wattana Panich 牛肉麵、GOAT', tip: '必比登名店密集區。' },
+      { id: 'tr-10', code: 'E9', line: 'BTS 淺綠線', color: '#65B32E', name: 'On Nut 安努站', lat: 13.7058, lng: 100.6010, spots: 'Cross Vibe 飯店、按摩一條街、Big C Extra', food: 'On Nut 水果攤榴槤、Best Beef', tip: 'Day 6 住宿大本營，出口 2 步行 5 分到飯店。' },
+      { id: 'tr-11', code: 'E12', line: 'BTS 淺綠線', color: '#65B32E', name: 'Udom Suk 烏東素站', lat: 13.6801, lng: 100.6096, spots: '接駁至 Mii Hotel Srinakarin（車程約12-15分）', food: '在地夜市美食街', tip: 'Day 1-2 住 Mii Hotel 轉乘 BTS 常用站。' },
+      { id: 'tr-12', code: 'S6', line: 'BTS 深綠線', color: '#00827F', name: 'Saphan Taksin 沙潘塔克辛站', lat: 13.7188, lng: 100.5142, spots: '中央碼頭 Sathorn Pier 轉乘接駁船', food: '王子戲院豬肉粥', tip: '搭免費/付費接駁船去 ICONSIAM 或鄭王廟。' },
+      { id: 'tr-13', code: 'G2', line: 'BTS 金線', color: '#D4A017', name: 'Charoen Nakhon 昭披耶河岸站', lat: 13.7263, lng: 100.5105, spots: 'ICONSIAM 暹羅天地直結', food: 'SookSiam、Thipsamai 鬼門炒河粉', tip: 'Day 2 晚上逛 ICONSIAM 出口直達商場。' },
+      { id: 'tr-14', code: 'BL12', line: 'MRT 藍線', color: '#1E3A8A', name: 'MRT Kamphaeng Phet 甘烹碧站', lat: 13.7988, lng: 100.5484, spots: '洽圖洽市集（出口2）、Or Tor Kor 市場（出口3）', food: 'Sudjai Kai Yang 炭烤雞、頂級榴槤攤', tip: 'Day 2 逛 Or Tor Kor 市場最近站點！' },
+      { id: 'tr-15', code: 'BL29', line: 'MRT 藍線', color: '#1E3A8A', name: 'MRT Wat Mangkon 龍蓮寺站', lat: 13.7431, lng: 100.5096, spots: '唐人街耀華力路、源順胡椒、龍蓮寺', food: 'Potong、Nay Mong 蚵仔煎、陳億粿條', tip: 'Day 2 下午方案 B 出口 1 步行即達唐人街。' },
+      { id: 'tr-16', code: 'YL15', line: 'MRT 黃線', color: '#CA8A04', name: 'MRT Suan Luang Rama IX', lat: 13.6932, lng: 100.6476, spots: 'Mii Hotel Srinakarin（步行8分）、Seacon Square', food: '席娜卡琳火車鐵道夜市', tip: 'Day 1-2 飯店步行最近的單軌捷運站。' },
+      { id: 'tr-17', code: 'A1', line: 'ARL 機場快線', color: '#DC2626', name: 'ARL Suvarnabhumi 素萬那普機場站', lat: 13.6900, lng: 100.7501, spots: '素萬那普國際機場 B1 層、SuperRich 換匯', food: 'Magic Food Point', tip: 'Day 1 抵達與 Day 7 返台樞紐。' }
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'ck-1', text: '1/22 台灣端交通二選一（自駕竹南→桃機＋U Bear 停車 vs 包車來回 NT$4,100）', done: false },
+      { id: 'ck-2', text: 'TG635（1/22 18:50）/ TG634（1/28 12:40）機票確認', done: false },
+      { id: 'ck-3', text: '曼谷機場接送機（1/22 晚間接機、1/28 上午送機）', done: false },
+      { id: 'ck-4', text: 'Mii Hotel Srinakarin 連住 2 晚（1/22–1/24，兩間雙人房含早餐）', done: false },
+      { id: 'ck-5', text: 'Bonnie Studio Siam Square 美甲預約（1/23 13:00）', done: false },
+      { id: 'ck-6', text: '1/23 下午行程二選一（奇隆 CentralWorld/四面佛/Big C vs 唐人街源順買胡椒）', done: false },
+      { id: 'ck-7', text: '北碧 4 日 10 人座包車預訂（1/24–1/27）', done: false },
+      { id: 'ck-8', text: 'Dheva Mantra Resort 連住 3 晚（1/24–1/27，兩間雙人房含早餐）', done: false },
+      { id: 'ck-9', text: '1/25 北碧野生動物園 Safari Park（長頸鹿吉普車預約）vs 騎大象確認', done: false },
+      { id: 'ck-10', text: '1/26 行程二選一（愛侶灣瀑布＋地獄火通道 vs ElephantsWorld 大象世界）', done: false },
+      { id: 'ck-11', text: 'Cross Vibe Bangkok Sukhumvit 入住 1 晚（1/27–1/28）', done: false }
+    ];
+
+    var SPOT_CATEGORIES = [
+      '景點', '必吃美食', '景觀咖啡', '住宿', '度假村住宿',
+      '市集購物', '在地夜市', '寺廟古蹟', '自然景觀', '動物體驗',
+      '美甲體驗', '按摩放鬆', '交通', '機場', '自訂景點'
+    ];
+
+    var SPOT_ICONS = [
+      '📍','⭐','🍜','☕','🏨','🛍️','🌃','🛕','🌿','💧',
+      '🐘','🦒','💅','💆','✈️','🚗','🚆','🚤','📸','🎨',
+      '🏛️','🏖️','🌄','🎢','🍺','🍰','💊','🎁'
+    ];
+
+    // Built-in airports (Taiwan, Thailand, major Asian hubs) for instant offline search & flight calculation
+    var AIRPORTS = [
+      { code: 'TPE', name: '桃園國際機場 (TPE)', lat: 25.0777, lng: 121.2328, tz: 8, country: 'TW' },
+      { code: 'TSA', name: '台北松山機場 (TSA)', lat: 25.0694, lng: 121.5525, tz: 8, country: 'TW' },
+      { code: 'RMQ', name: '台中清泉崗機場 (RMQ)', lat: 24.2647, lng: 120.6206, tz: 8, country: 'TW' },
+      { code: 'KHH', name: '高雄小港機場 (KHH)', lat: 22.5771, lng: 120.3499, tz: 8, country: 'TW' },
+      { code: 'BKK', name: '素萬那普國際機場 (BKK)', lat: 13.6900, lng: 100.7501, tz: 7, country: 'TH' },
+      { code: 'DMK', name: '曼谷廊曼國際機場 (DMK)', lat: 13.9126, lng: 100.6068, tz: 7, country: 'TH' },
+      { code: 'CNX', name: '清邁國際機場 (CNX)', lat: 18.7668, lng: 98.9626, tz: 7, country: 'TH' },
+      { code: 'HKT', name: '普吉國際機場 (HKT)', lat: 8.1132, lng: 98.3169, tz: 7, country: 'TH' },
+      { code: 'USM', name: '蘇美島機場 (USM)', lat: 9.5478, lng: 100.0623, tz: 7, country: 'TH' },
+      { code: 'KBV', name: '喀比國際機場 (KBV)', lat: 8.0991, lng: 98.9862, tz: 7, country: 'TH' },
+      { code: 'CEI', name: '清萊國際機場 (CEI)', lat: 19.9523, lng: 99.8829, tz: 7, country: 'TH' },
+      { code: 'HDY', name: '合艾國際機場 (HDY)', lat: 6.9332, lng: 100.3929, tz: 7, country: 'TH' },
+      { code: 'UTP', name: '芭達雅烏塔堡機場 (UTP)', lat: 12.6799, lng: 101.0050, tz: 7, country: 'TH' },
+      { code: 'HKG', name: '香港國際機場 (HKG)', lat: 22.3080, lng: 113.9185, tz: 8, country: 'HK' },
+      { code: 'SIN', name: '新加坡樟宜機場 (SIN)', lat: 1.3644, lng: 103.9915, tz: 8, country: 'SG' },
+      { code: 'KUL', name: '吉隆坡國際機場 (KUL)', lat: 2.7456, lng: 101.7072, tz: 8, country: 'MY' },
+      { code: 'NRT', name: '東京成田國際機場 (NRT)', lat: 35.7720, lng: 140.3929, tz: 9, country: 'JP' },
+      { code: 'HND', name: '東京羽田機場 (HND)', lat: 35.5494, lng: 139.7798, tz: 9, country: 'JP' },
+      { code: 'KIX', name: '大阪關西國際機場 (KIX)', lat: 34.4347, lng: 135.2440, tz: 9, country: 'JP' },
+      { code: 'ICN', name: '首爾仁川國際機場 (ICN)', lat: 37.4602, lng: 126.4407, tz: 9, country: 'KR' }
+    ];
+
+    // =========================================================================
+    // 2. SAFE STORAGE & HELPERS
+    // =========================================================================
+    function safeGet(k, fallback) {
+      try { var v = localStorage.getItem(k); return v !== null ? v : fallback; } catch (e) { return fallback; }
+    }
+    function safeSet(k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+    function safeDel(k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    }
+    function safeSessGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function safeSessSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function escapeJsStr(str) {
+      return String(str == null ? '' : str)
+        .replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;').replace(/\n/g, ' ').replace(/\r/g, '');
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      var R = 6371, rad = Math.PI / 180;
+      var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function formatDuration(mins) {
+      var m = Math.max(1, Math.round(mins));
+      if (m < 60) return m + ' 分';
+      var h = Math.floor(m / 60), rem = m % 60;
+      return rem === 0 ? (h + ' 小時') : (h + ' 時 ' + rem + ' 分');
+    }
+
+    function minutesToHHMM(totalMins) {
+      var norm = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+      var h = Math.floor(norm / 60), m = norm % 60;
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    }
+
+    function hhmmToMinutes(str) {
+      if (!str || !/^\d{1,2}:\d{2}$/.test(str)) return null;
+      var p = str.split(':');
+      var h = Number(p[0]), m = Number(p[1]);
+      if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+      return h * 60 + m;
+    }
+
+    function getDayOffsetLabel(departMin, durMin) {
+      var sum = departMin + Math.round(durMin);
+      if (sum >= 1440) return ' (+' + Math.floor(sum / 1440) + '日)';
+      if (sum < 0) return ' (-1日)';
+      return '';
+    }
+
+    function isInBangkok(lat, lng) {
+      return lat >= 13.55 && lat <= 13.95 && lng >= 100.32 && lng <= 100.85;
+    }
+
+    function isNearRiverCorridor(lat, lng) {
+      var piers = [[13.7460, 100.4910], [13.7393, 100.5050], [13.7267, 100.5112], [13.7190, 100.5142]];
+      for (var i = 0; i < piers.length; i++) {
+        if (haversineKm(lat, lng, piers[i][0], piers[i][1]) <= 2.3) return true;
+      }
+      return false;
+    }
+
+    function findNearestStation(lat, lng) {
+      var best = null, bestDist = Infinity;
+      for (var i = 0; i < TRANSIT_GUIDE.length; i++) {
+        var st = TRANSIT_GUIDE[i];
+        var d = haversineKm(lat, lng, st.lat, st.lng);
+        if (d < bestDist) { bestDist = d; best = st; }
+      }
+      return { station: best, distKm: bestDist };
+    }
+
+    function detectAirport(spot) {
+      if (!spot) return null;
+      for (var i = 0; i < AIRPORTS.length; i++) {
+        if (haversineKm(spot.lat, spot.lng, AIRPORTS[i].lat, AIRPORTS[i].lng) <= 4.5) {
+          return AIRPORTS[i];
+        }
+      }
+      var text = (spot.name || '') + ' ' + (spot.category || '');
+      if (/機場|airport|素萬那普|廊曼|桃機/i.test(text)) {
+        var codeMatch = text.match(/\b([A-Z]{3})\b/);
+        return { code: codeMatch ? codeMatch[1] : 'APT', name: spot.name, lat: spot.lat, lng: spot.lng, tz: spot.lng > 115 ? 8 : 7, country: spot.lng > 115 ? 'TW' : 'TH' };
+      }
+      return null;
+    }
+
+    function isAlternativePair(a, b) {
+      if (!a || !b || a.status !== '二選一' || b.status !== '二選一') return false;
+      var pat = /方案\s*A|方案\s*B|替代|二選一\s*A|二選一\s*B|互斥/;
+      return (pat.test(a.name) && pat.test(b.name)) || (a.name.indexOf('二選一') >= 0 && b.name.indexOf('二選一') >= 0);
+    }
+
+    function getParam(key) {
+      try {
+        if (typeof URLSearchParams !== 'undefined') return new URLSearchParams(window.location.search).get(key);
+      } catch (e) {}
+      var re = new RegExp('[?&]' + key + '=([^&#]*)');
+      var m = re.exec(window.location.search || '');
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    var STORAGE_KEY = 'bkk_kan_trip_state_v2';
+    var MODE_KEY = 'bkk_kan_ui_mode_v2';
+    var ROOM_KEY = 'bkk_kan_room_id';
+    var FB_CONFIG_KEY = 'bkk_kan_firebase_config_v1';
+    var OSRM_CACHE_KEY = 'bkk_kan_osrm_cache_v1';
+    var TRAVEL_PREF_KEY = 'bkk_kan_travel_prefs_v1';
+    var PENDING_SYNC_KEY = 'bkk_kan_pending_sync_v1';
+    var PHOTO_CFG_KEY = 'bkk_kan_photo_cfg_v1';
+
+    var appState = {
+      spots: JSON.parse(JSON.stringify(DEFAULT_SPOTS)),
+      checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+      updatedAt: Date.now()
+    };
+
+    var travelState = {
+      traffic: 'normal',
+      expandAll: false,
+      expandedLegs: {},
+      departTimes: {},
+      activeRouteKey: null
+    };
+    try {
+      var stRaw = JSON.parse(safeGet(TRAVEL_PREF_KEY, 'null'));
+      if (stRaw) {
+        travelState.traffic = ['smooth', 'normal', 'peak'].indexOf(stRaw.traffic) >= 0 ? stRaw.traffic : 'normal';
+        travelState.departTimes = stRaw.departTimes || {};
+        travelState.expandAll = !!stRaw.expandAll;
+      }
+    } catch (e) {}
+    function saveTravelPrefs() {
+      safeSet(TRAVEL_PREF_KEY, JSON.stringify({ traffic: travelState.traffic, departTimes: travelState.departTimes, expandAll: travelState.expandAll }));
+    }
+
+    var pRoom = getParam('room');
+    var pCfg = getParam('cfg');
+    if (pRoom) safeSet(ROOM_KEY, pRoom.trim());
+    if (pCfg) {
+      try {
+        var decodedCfg = JSON.parse(decodeURIComponent(escape(atob(pCfg))));
+        if (decodedCfg && decodedCfg.apiKey && decodedCfg.projectId) {
+          safeSet(FB_CONFIG_KEY, JSON.stringify(decodedCfg));
+        }
+      } catch (e) {}
+    }
+
+    function isStandalone() {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+    function isIosSafari() {
+      var ua = window.navigator.userAgent || '';
+      var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isWebkit = /WebKit/.test(ua);
+      var isOther = /CriOS|FxiOS|OPiOS|EdgiOS|Line\//i.test(ua);
+      return isIOS && isWebkit && !isOther;
+    }
+
+    var initTab = getParam('tab');
+    var initSub = getParam('sub');
+    var uiState = {
+      mode: safeGet(MODE_KEY, window.innerWidth < 768 ? 'mobile' : 'pc'),
+      pcView: 'map',
+      pcTab: initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'food') : (initTab === 'settings' ? 'checklist' : 'itinerary'),
+      mobileTab: ['itinerary', 'map', 'explore', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary',
+      exploreSubTab: initSub === 'transit' ? 'transit' : 'food',
+      dayFilter: 'all',
+      foodFilter: '全部',
+      basemap: 'voyager',
+      layers: { food: true, transit: true, routes: true },
+      addOnClick: true,
+      selectedItem: null,
+      syncStatus: 'local',
+      pendingSync: safeGet(PENDING_SYNC_KEY, '') === '1',
+      roomId: safeGet(ROOM_KEY, window.__INITIAL_ROOM_ID__ || 'default-trip'),
+      isOnline: navigator.onLine
+    };
+
+    function loadInitialState() {
+      if (window.__INITIAL_EMBEDDED_STATE__ && Array.isArray(window.__INITIAL_EMBEDDED_STATE__.spots)) {
+        appState = window.__INITIAL_EMBEDDED_STATE__;
+        return;
+      }
+      try {
+        var saved = JSON.parse(safeGet(STORAGE_KEY, 'null'));
+        if (saved && Array.isArray(saved.spots) && Array.isArray(saved.checklist)) appState = saved;
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. FIREBASE CLOUD SYNC (NON-BLOCKING DYNAMIC IMPORT + DEBOUNCE)
+    // =========================================================================
+    var fbDb = null, fbAuth = null, fbUser = null, fbUnsup = null, fbMod = null;
+    var isRemoteUpdate = false;
+    var syncTimer = null;
+    var activeAppId = 'bkk-kan-trip';
+
+    function getFirebaseConfig() {
+      if (window.__INITIAL_FIREBASE_CONFIG__) return window.__INITIAL_FIREBASE_CONFIG__;
+      try {
+        var s = safeGet(FB_CONFIG_KEY, '');
+        if (s) return JSON.parse(s);
+      } catch (e) {}
+      return null;
+    }
+
+    function initFirebase() {
+      var cfg = getFirebaseConfig();
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        uiState.syncStatus = 'local';
+        renderHeader();
+        return;
+      }
+      uiState.syncStatus = 'connecting';
+      renderHeader();
+      Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+      ]).then(function(mods) {
+        var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+        fbMod = fsMod;
+        var app = appMod.initializeApp(cfg);
+        fbAuth = authMod.getAuth(app);
+        fbDb = fsMod.getFirestore(app);
+        return authMod.signInAnonymously(fbAuth);
+      }).then(function() {
+        fbUser = fbAuth.currentUser;
+        subscribeCloudRoom();
+      }).catch(function() {
+        uiState.syncStatus = 'error';
+        renderHeader();
+      });
+    }
+
+    function subscribeCloudRoom() {
+      if (!fbDb || !fbUser || !fbMod) return;
+      if (fbUnsup) fbUnsup();
+      var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', uiState.roomId);
+      fbUnsup = fbMod.onSnapshot(docRef, function(snap) {
+        if (snap.exists()) {
+          var data = snap.data();
+          if (data && Array.isArray(data.spots) && Array.isArray(data.checklist)) {
+            if (uiState.pendingSync && (data.updatedAt || 0) > (appState.updatedAt || 0)) {
+              uiState.syncStatus = 'conflict';
+              renderHeader();
+              return;
+            }
+            // Do not steal focus while typing in detail panel
+            var ae = document.activeElement;
+            var typingInForm = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+            isRemoteUpdate = true;
+            appState = { spots: data.spots, checklist: data.checklist, updatedAt: data.updatedAt || Date.now() };
+            safeSet(STORAGE_KEY, JSON.stringify(appState));
+            uiState.syncStatus = 'synced';
+            uiState.pendingSync = false;
+            safeDel(PENDING_SYNC_KEY);
+            if (!typingInForm) renderAll();
+            else renderHeader();
+            isRemoteUpdate = false;
+          }
+        } else {
+          pushToCloud(true);
+        }
+      }, function() {
+        uiState.syncStatus = 'error';
+        renderHeader();
+      });
+    }
+
+    function saveState(debounceMs) {
+      appState.updatedAt = Date.now();
+      safeSet(STORAGE_KEY, JSON.stringify(appState));
+      if (syncTimer) clearTimeout(syncTimer);
+      if (isRemoteUpdate) return;
+      if (!fbDb || !fbUser || !navigator.onLine) {
+        if (getFirebaseConfig()) {
+          uiState.pendingSync = true;
+          safeSet(PENDING_SYNC_KEY, '1');
+        }
+        renderHeader();
+        return;
+      }
+      var delay = typeof debounceMs === 'number' ? debounceMs : 250;
+      syncTimer = setTimeout(function() { pushToCloud(false); }, delay);
+      renderHeader();
+    }
+
+    function pushToCloud(force) {
+      if (!fbDb || !fbUser || !fbMod || (isRemoteUpdate && !force)) return;
+      var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', uiState.roomId);
+      fbMod.setDoc(docRef, {
+        spots: appState.spots,
+        checklist: appState.checklist,
+        updatedAt: appState.updatedAt
+      }).then(function() {
+        uiState.syncStatus = 'synced';
+        uiState.pendingSync = false;
+        safeDel(PENDING_SYNC_KEY);
+        renderHeader();
+      }).catch(function() {
+        uiState.syncStatus = 'error';
+        uiState.pendingSync = true;
+        safeSet(PENDING_SYNC_KEY, '1');
+        renderHeader();
+      });
+    }
+
+    function openSyncModal() {
+      var cfg = getFirebaseConfig();
+      var rawSaved = safeGet(FB_CONFIG_KEY, '');
+      var encodedCfg = '';
+      if (cfg) {
+        try { encodedCfg = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))); } catch (e) {}
+      }
+      var base = window.location.origin + window.location.pathname;
+      var shareUrl = base + '?room=' + encodeURIComponent(uiState.roomId) + (encodedCfg ? '&cfg=' + encodeURIComponent(encodedCfg) : '');
+      var lastStr = appState.updatedAt ? new Date(appState.updatedAt).toLocaleString('zh-TW') : '尚無';
+      openModal(
+        '<div class="flex items-center justify-between mb-3">' +
+          '<h3 class="font-extrabold text-lg text-slate-900">☁️ 雲端同步與房間分享</h3>' +
+          '<button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>' +
+        '</div>' +
+        '<div class="space-y-3 text-xs">' +
+          '<div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1">' +
+            '<div><b>目前狀態：</b>' + (uiState.syncStatus === 'synced' ? '🟢 已連線雲端即時同步' : (uiState.pendingSync ? '🟠 有離線修改待補傳' : (uiState.syncStatus === 'error' ? '🔴 雲端連線異常（本機儲存）' : '⚪ 本機 localStorage 儲存'))) + '</div>' +
+            '<div><b>最後儲存：</b>' + escapeHtml(lastStr) + '</div>' +
+          '</div>' +
+          '<div><label class="block font-bold text-slate-700 mb-1">行程房間代碼（Room ID）</label>' +
+            '<div class="flex gap-2">' +
+              '<input id="sync-room-input" type="text" value="' + escapeHtml(uiState.roomId) + '" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none focus:border-brand">' +
+              '<button onclick="switchSyncRoom()" class="px-3.5 py-2 rounded-xl bg-brand text-white font-bold shrink-0">切換</button>' +
+            '</div></div>' +
+          '<div><label class="block font-bold text-slate-700 mb-1">旅伴一鍵分享連結' + (cfg ? '（含雲端設定，免貼 JSON）' : '') + '</label>' +
+            '<div class="flex gap-2">' +
+              '<input type="text" readonly value="' + escapeHtml(shareUrl) + '" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-600 text-[11px]">' +
+              '<button onclick="copyText(\'' + escapeJsStr(shareUrl) + '\', \'已複製分享連結！\')" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold shrink-0">複製</button>' +
+            '</div></div>' +
+          '<details class="border border-slate-200 rounded-xl p-3 bg-slate-50/50"' + (!cfg ? ' open' : '') + '>' +
+            '<summary class="font-bold text-slate-700 cursor-pointer">⚙️ 設定 Firebase Web Config（選填，開啟跨手機同步）</summary>' +
+            '<textarea id="sync-fb-config" rows="4" placeholder=\'{"apiKey":"...","authDomain":"...","projectId":"..."}\' class="w-full mt-2 border border-slate-300 rounded-xl p-2 font-mono text-[11px] outline-none">' + escapeHtml(rawSaved) + '</textarea>' +
+            '<div class="flex gap-2 mt-2">' +
+              '<button onclick="saveFirebaseConfig()" class="flex-1 py-2 rounded-xl bg-brand text-white font-bold">儲存並啟用</button>' +
+              (rawSaved ? '<button onclick="clearFirebaseConfig()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 font-bold">清除</button>' : '') +
+            '</div>' +
+          '</details>' +
+          '<button onclick="openDownloadOnlineModal()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">🌐 下載此版線上版 HTML</button>' +
+        '</div>'
+      );
+    }
+
+    function switchSyncRoom() {
+      var val = (document.getElementById('sync-room-input').value || '').trim();
+      if (!val) { showToast('請輸入房間代碼'); return; }
+      uiState.roomId = val.replace(/[^a-zA-Z0-9_-]/g, '-');
+      safeSet(ROOM_KEY, uiState.roomId);
+      closeModal();
+      if (fbDb && fbUser) { subscribeCloudRoom(); showToast('已切換房間：' + uiState.roomId); }
+      else showToast('已更新房間代碼：' + uiState.roomId);
+      renderHeader();
+    }
+    function saveFirebaseConfig() {
+      var raw = (document.getElementById('sync-fb-config').value || '').trim();
+      try {
+        var parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) { showToast('JSON 需包含 apiKey 與 projectId'); return; }
+        safeSet(FB_CONFIG_KEY, JSON.stringify(parsed));
+        showToast('已儲存設定，重新連線中…');
+        setTimeout(function() { window.location.reload(); }, 500);
+      } catch (e) { showToast('JSON 格式錯誤'); }
+    }
+    function clearFirebaseConfig() {
+      safeDel(FB_CONFIG_KEY);
+      showToast('已清除 Firebase 設定');
+      setTimeout(function() { window.location.reload(); }, 400);
+    }
+
+    // =========================================================================
+    // 5. TRAVEL TIME ENGINE (MULTI-MODE + OSRM + AIRPORT FLIGHTS)
+    // =========================================================================
+    var osrmCache = {};
+    try { osrmCache = JSON.parse(safeGet(OSRM_CACHE_KEY, '{}')) || {}; } catch (e) { osrmCache = {}; }
+    var osrmQueue = [], osrmInflight = {}, osrmRunning = false;
+
+    function getLegCacheKey(from, to) {
+      return Number(from.lat).toFixed(4) + ',' + Number(from.lng).toFixed(4) + '->' + Number(to.lat).toFixed(4) + ',' + Number(to.lng).toFixed(4);
+    }
+    function enqueueOsrm(from, to, priority) {
+      if (!navigator.onLine) return;
+      var k = getLegCacheKey(from, to);
+      if (osrmCache[k] || osrmInflight[k]) return;
+      osrmInflight[k] = true;
+      if (priority) osrmQueue.unshift({ from: from, to: to, key: k });
+      else osrmQueue.push({ from: from, to: to, key: k });
+      runOsrmWorker();
+    }
+    function runOsrmWorker() {
+      if (osrmRunning || osrmQueue.length === 0) return;
+      osrmRunning = true;
+      var task = osrmQueue.shift();
+      var url = 'https://router.project-osrm.org/route/v1/driving/' + task.from.lng + ',' + task.from.lat + ';' + task.to.lng + ',' + task.to.lat + '?overview=simplified&geometries=geojson';
+      fetch(url).then(function(r) { return r.ok ? r.json() : null; }).then(function(data) {
+        if (data && data.routes && data.routes[0]) {
+          var rt = data.routes[0], raw = (rt.geometry && rt.geometry.coordinates) || [];
+          var step = raw.length > 90 ? Math.ceil(raw.length / 90) : 1, coords = [];
+          for (var i = 0; i < raw.length; i += step) coords.push([Number(raw[i][1].toFixed(5)), Number(raw[i][0].toFixed(5))]);
+          osrmCache[task.key] = { distanceKm: rt.distance / 1000, durationMin: rt.duration / 60, coords: coords };
+          var keys = Object.keys(osrmCache);
+          if (keys.length > 120) keys.slice(0, keys.length - 120).forEach(function(oldK) { delete osrmCache[oldK]; });
+          safeSet(OSRM_CACHE_KEY, JSON.stringify(osrmCache));
+          refreshTravelCardDom(task.from.id, task.to.id);
+          if (travelState.activeRouteKey === task.from.id + '|' + task.to.id) drawRouteOnMap(task.from, task.to, false, 'road');
+        }
+      }).catch(function() {}).then(function() {
+        delete osrmInflight[task.key];
+        osrmRunning = false;
+        if (osrmQueue.length > 0) setTimeout(runOsrmWorker, 240);
+      });
+    }
+
+    function inferDefaultDepartMinutes(spot, idxInDay) {
+      if (travelState.departTimes[spot.id]) {
+        var p = hhmmToMinutes(travelState.departTimes[spot.id]);
+        if (p !== null) return p;
+      }
+      var text = spot.time || '';
+      var matches = text.match(/(\d{1,2}):(\d{2})/g);
+      if (matches && matches.length > 0) {
+        var base = hhmmToMinutes(matches[matches.length - 1]);
+        if (base !== null) {
+          if (/離開/.test(text)) return base;
+          if (/起飛/.test(text)) return hhmmToMinutes(matches[0]) || base;
+          if (/出發/.test(text)) return base + 60;
+          if (/抵達/.test(text)) return base + 35;
+          if (/預約/.test(text)) return base + 75;
+          return base + 60;
+        }
+      }
+      if (/早上|上午/.test(text)) return Math.min(690, 570 + idxInDay * 60);
+      if (/中午|午餐/.test(text)) return 795;
+      if (/下午/.test(text)) return 960;
+      if (/傍晚/.test(text)) return 1080;
+      if (/晚上|晚間/.test(text)) return 1230;
+      return 570 + idxInDay * 90;
+    }
+
+    function getGoogleDirUrl(from, to, mode) {
+      return 'https://www.google.com/maps/dir/?api=1&origin=' + from.lat + ',' + from.lng + '&destination=' + to.lat + ',' + to.lng + '&travelmode=' + (mode || 'driving');
+    }
+    function getGoogleFlightsUrl(apFrom, apTo) {
+      return 'https://www.google.com/travel/flights?q=' + encodeURIComponent('Flights from ' + apFrom.code + ' to ' + apTo.code);
+    }
+
+    function computeTravelInfo(from, to, idxInDay) {
+      var cacheKey = getLegCacheKey(from, to);
+      var cached = osrmCache[cacheKey];
+      var airKm = haversineKm(from.lat, from.lng, to.lat, to.lng);
+      var bothBkk = isInBangkok(from.lat, from.lng) && isInBangkok(to.lat, to.lng);
+      var roadKm = cached ? cached.distanceKm : airKm * (bothBkk ? 1.32 : 1.24);
+      var traffic = travelState.traffic;
+      var departMin = inferDefaultDepartMinutes(from, idxInDay || 0);
+      var source = cached ? 'osrm' : 'est';
+      var isAlt = isAlternativePair(from, to);
+      var isCharterDay = from.day >= 3 && from.day <= 6 && !bothBkk;
+
+      var apFrom = detectAirport(from);
+      var apTo = detectAirport(to);
+      var isAirportPair = !!(apFrom && apTo && airKm >= 10);
+      var isInternational = isAirportPair && apFrom.country !== apTo.country;
+      var modes = [];
+
+      // Flight option for airport-to-airport pairs
+      if (isAirportPair) {
+        var flightMin = Math.round((airKm / 780) * 60 + 35);
+        var tzDiffMin = ((apTo.tz || 7) - (apFrom.tz || 7)) * 60;
+        var etaLocalStr = minutesToHHMM(departMin + flightMin + tzDiffMin) + getDayOffsetLabel(departMin + tzDiffMin, flightMin);
+        var noteStr = isInternational
+          ? '國際航班（含起降約 ' + Math.round(airKm) + ' km，建議提早 2.5–3 小時報到' + (tzDiffMin !== 0 ? '，已換算當地時差' : '') + '）'
+          : (airKm < 80 ? '同城雙機場，實務建議改搭接駁巴士或 Grab' : '國內／區域航線（建議提早 1.5–2 小時報到）');
+        modes.push({
+          id: 'flight', icon: '✈️', label: isInternational ? '飛機 / 國際航班' : '飛機 / 國內線',
+          minutes: Math.max(30, flightMin), distanceKm: airKm,
+          note: noteStr, eta: etaLocalStr,
+          href: getGoogleFlightsUrl(apFrom, apTo), isFlight: true,
+          apFrom: apFrom, apTo: apTo
+        });
+      }
+
+      // Skip ground driving for cross-sea international flights > 400 km
+      if (!isInternational || airKm < 400) {
+        var bkkMult = traffic === 'smooth' ? 1.05 : (traffic === 'normal' ? 1.48 : 2.25);
+        var hwMult = traffic === 'smooth' ? 0.98 : (traffic === 'normal' ? 1.12 : 1.35);
+        var carMin;
+        if (cached && cached.durationMin > 0) {
+          carMin = cached.durationMin * (bothBkk ? bkkMult : hwMult) + (bothBkk ? 3 : 2);
+        } else {
+          var spd = bothBkk ? (traffic === 'smooth' ? 28 : (traffic === 'normal' ? 18 : 10.5))
+                            : (airKm > 25 ? (traffic === 'smooth' ? 68 : (traffic === 'normal' ? 54 : 42)) : (traffic === 'smooth' ? 48 : (traffic === 'normal' ? 38 : 28)));
+          carMin = (roadKm / spd) * 60 + (bothBkk ? 4 : 3);
+        }
+        if (airKm < 0.15) carMin = 3;
+
+        modes.push({
+          id: 'car', icon: isCharterDay ? '🚐' : '🚗',
+          label: isCharterDay ? '包車 / 自駕' : 'Grab / 計程車',
+          minutes: Math.max(2, Math.round(carMin)), distanceKm: roadKm,
+          note: isCharterDay ? '10人座包車直達' : (bothBkk ? (traffic === 'peak' ? '曼谷尖峰易塞車' : '含市區停等紅燈') : '公路行駛'),
+          href: getGoogleDirUrl(from, to, 'driving'), gmapsMode: 'driving'
+        });
+
+        if (roadKm <= 25 && airKm >= 0.35) {
+          var bikeFactor = bothBkk ? (traffic === 'peak' ? 0.56 : (traffic === 'normal' ? 0.72 : 0.85)) : 0.90;
+          modes.push({
+            id: 'bike', icon: '🛵', label: '機車 / GrabBike',
+            minutes: Math.max(3, Math.round(carMin * bikeFactor)), distanceKm: roadKm,
+            note: bothBkk && traffic === 'peak' ? '鑽車陣最省時' : '短程機動性高',
+            href: getGoogleDirUrl(from, to, 'driving'), gmapsMode: 'driving'
+          });
+        }
+
+        var nf = findNearestStation(from.lat, from.lng), nt = findNearestStation(to.lat, to.lng);
+        if (bothBkk && nf.station && nt.station && nf.distKm <= 5.5 && nt.distKm <= 5.5 && nf.station.id !== nt.station.id) {
+          var w1 = nf.distKm * 1.18, w2 = nt.distKm * 1.18;
+          var f1 = w1 > 1.2 ? (w1 / 18) * 60 + 3 : (w1 / 4.5) * 60;
+          var f2 = w2 > 1.2 ? (w2 / 18) * 60 + 3 : (w2 / 4.5) * 60;
+          var rKm = haversineKm(nf.station.lat, nf.station.lng, nt.station.lat, nt.station.lng) * 1.15;
+          var rMin = (rKm / 30) * 60 + (nf.station.line === nt.station.line ? 4 : 10) + Math.max(1, Math.round(rKm / 1.3)) * 0.6;
+          modes.push({
+            id: 'transit', icon: '🚇', label: 'BTS / MRT / ARL',
+            minutes: Math.max(8, Math.round(f1 + rMin + f2)), distanceKm: rKm + w1 + w2,
+            note: nf.station.code + ' → ' + nt.station.code + ((w1 > 1.2 || w2 > 1.2) ? '（含接駁）' : '（步行轉乘）'),
+            href: getGoogleDirUrl(from, to, 'transit'), gmapsMode: 'transit'
+          });
+        }
+
+        if (bothBkk && airKm >= 0.7 && isNearRiverCorridor(from.lat, from.lng) && isNearRiverCorridor(to.lat, to.lng)) {
+          modes.push({
+            id: 'boat', icon: '🚤', label: '昭披耶河船 / 藍旗船',
+            minutes: Math.max(12, Math.round(18 + (airKm * 1.2 / 18) * 60)), distanceKm: airKm * 1.25,
+            note: '免塞車看河景（含等船）', href: getGoogleDirUrl(from, to, 'transit'), gmapsMode: 'transit'
+          });
+        }
+
+        if (bothBkk && roadKm <= 10 && airKm >= 0.35) {
+          modes.push({
+            id: 'tuktuk', icon: '🛺', label: '嘟嘟車 Tuk-Tuk',
+            minutes: Math.max(4, Math.round(carMin * 1.05)), distanceKm: roadKm,
+            note: '上車前先談妥車資', href: getGoogleDirUrl(from, to, 'driving'), gmapsMode: 'driving'
+          });
+        }
+
+        var walkKm = airKm * 1.15;
+        if (walkKm <= 8.0) {
+          modes.push({
+            id: 'walk', icon: '🚶', label: '步行',
+            minutes: Math.max(1, Math.round((walkKm / 4.4) * 60)), distanceKm: walkKm,
+            note: walkKm > 2.5 ? '距離較遠且炎熱' : '散步順遊',
+            href: getGoogleDirUrl(from, to, 'walking'), gmapsMode: 'walking'
+          });
+        }
+      }
+
+      var fastest = Infinity;
+      for (var j = 0; j < modes.length; j++) if (modes[j].minutes < fastest) fastest = modes[j].minutes;
+      for (var k = 0; k < modes.length; k++) {
+        if (!modes[k].eta) modes[k].eta = minutesToHHMM(departMin + modes[k].minutes) + getDayOffsetLabel(departMin, modes[k].minutes);
+        modes[k].isFastest = modes.length > 1 && modes[k].minutes === fastest;
+      }
+
+      return { from: from, to: to, roadKm: roadKm, airKm: airKm, departStr: minutesToHHMM(departMin), source: source, isAlt: isAlt, isAirportPair: isAirportPair, isInternational: isInternational, modes: modes };
+    }
+
+    function renderTravelConnectorHtml(from, to, idxInDay, forceOpen) {
+      var info = computeTravelInfo(from, to, idxInDay);
+      var legKey = from.id + '|' + to.id;
+      var isExp = forceOpen || travelState.expandAll || !!travelState.expandedLegs[legKey];
+      var list = isExp ? info.modes : info.modes.slice(0, 3);
+      var isAct = travelState.activeRouteKey === legKey;
+      var badge = info.isAirportPair
+        ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 font-bold text-[10px]">✈️ 直飛航線</span>'
+        : (info.source === 'osrm' ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px]">🛣️ 實測道路</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-bold text-[10px]">📐 估算</span>');
+      var primary = info.modes[0];
+      if (!info.isInternational || info.airKm < 400) enqueueOsrm(from, to, forceOpen);
+
+      var rowsHtml = list.map(function(m) {
+        return '<a href="' + m.href + '" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 bg-white hover:bg-teal-50/70 border ' + (m.isFlight ? 'border-sky-200' : 'border-slate-200') + ' rounded-lg px-2 py-1.5 no-underline text-slate-800">' +
+          '<div class="flex items-center gap-1.5 min-w-0"><span class="text-sm shrink-0">' + m.icon + '</span><div class="min-w-0">' +
+            '<div class="flex items-center gap-1 flex-wrap"><span class="font-bold text-[11px] text-slate-900">' + escapeHtml(m.label) + '</span>' +
+            (m.isFastest ? '<span class="px-1 rounded bg-emerald-500 text-white text-[9px] font-bold">最快</span>' : '') + '</div>' +
+            (isExp ? '<div class="text-[10px] text-slate-500 truncate">' + escapeHtml(m.note) + '</div>' : '') +
+          '</div></div>' +
+          '<div class="text-right shrink-0"><div class="font-extrabold text-[11px] ' + (m.isFlight ? 'text-sky-700' : 'text-brand') + '">約 ' + formatDuration(m.minutes) + '</div>' +
+          '<div class="text-[10px] font-semibold text-slate-500">' + escapeHtml(m.eta) + ' 到</div></div></a>';
+      }).join('');
+
+      var distLabel = info.isAirportPair ? ('直線 ' + Math.round(info.airKm) + ' km') : (info.roadKm.toFixed(info.roadKm < 10 ? 1 : 0) + ' km');
+      return '<div data-leg-from="' + escapeHtml(from.id) + '" data-leg-to="' + escapeHtml(to.id) + '" data-leg-idx="' + idxInDay + '" class="relative pl-5 pr-1 my-1">' +
+        '<div class="absolute left-2.5 top-0 bottom-0 w-0.5 bg-slate-300"></div>' +
+        '<div class="bg-slate-100/90 border ' + (isAct ? 'border-brand ring-2 ring-teal-200' : (info.isAlt ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200')) + ' rounded-xl p-2.5 text-xs">' +
+          '<div class="flex items-center justify-between gap-1.5 flex-wrap">' +
+            '<div class="flex items-center gap-1.5"><span class="font-extrabold text-slate-700">↓ 前往下一站</span><span class="text-[11px] font-bold text-slate-500">' + distLabel + '</span>' + badge + '</div>' +
+            '<div class="flex items-center gap-1">' +
+              '<input type="time" class="bg-white border border-slate-300 rounded-lg px-1.5 py-0.5 text-[11px] font-bold text-slate-700" value="' + info.departStr + '" onchange="setLegDepartTime(\'' + escapeJsStr(from.id) + '\', this.value)">' +
+              '<button onclick="setLegDepartNow(\'' + escapeJsStr(from.id) + '\')" class="px-1.5 py-0.5 rounded-lg bg-white border border-slate-300 text-[10px] font-bold text-brand">現在</button>' +
+            '</div>' +
+          '</div>' +
+          (info.isAlt ? '<div class="mt-1.5 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-1 rounded-lg">⚠️ 這兩點可能為「二選一／互斥」替代方案，僅供參考。</div>' : '') +
+          '<div class="mt-2 grid grid-cols-1 gap-1">' + rowsHtml + '</div>' +
+          '<div class="mt-2 pt-1.5 border-t border-slate-200/80 flex items-center justify-between gap-1.5">' +
+            '<div class="flex items-center gap-1 flex-wrap">' +
+              (!forceOpen ? '<button onclick="toggleLegExpand(\'' + escapeJsStr(legKey) + '\')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700">' + (isExp ? '▲ 收合' : ('▼ ' + (info.modes.length > 3 ? '全部 ' + info.modes.length + ' 種' : '詳情'))) + '</button>' : '') +
+              (info.isAirportPair ? '<button onclick="highlightLegOnMap(\'' + escapeJsStr(from.id) + '\',\'' + escapeJsStr(to.id) + '\',\'flight\')" class="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">✈️ 航線</button>' : '') +
+              ((!info.isInternational || info.airKm < 400) ? '<button onclick="highlightLegOnMap(\'' + escapeJsStr(from.id) + '\',\'' + escapeJsStr(to.id) + '\',\'road\')" class="px-2 py-1 rounded-lg bg-teal-50 text-brand border border-teal-200 text-[10px] font-bold">🗺️ 路線</button>' : '') +
+            '</div>' +
+            '<a href="' + primary.href + '" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold whitespace-nowrap">' + (primary.isFlight ? '🛫 查航班' : '🧭 導航') + '</a>' +
+          '</div>' +
+        '</div></div>';
+    }
+
+    function refreshTravelCardDom(fromId, toId) {
+      var cards = document.querySelectorAll('[data-leg-from]');
+      var from = appState.spots.find(function(s) { return s.id === fromId; });
+      var to = appState.spots.find(function(s) { return s.id === toId; });
+      if (!from || !to) return;
+      for (var i = 0; i < cards.length; i++) {
+        var el = cards[i];
+        if (el.getAttribute('data-leg-from') === fromId && el.getAttribute('data-leg-to') === toId) {
+          var idx = Number(el.getAttribute('data-leg-idx') || 0);
+          var forceOpen = el.parentElement && el.parentElement.id === 'detail-next-leg-box';
+          var tmp = document.createElement('div');
+          tmp.innerHTML = renderTravelConnectorHtml(from, to, idx, forceOpen);
+          if (tmp.firstElementChild) el.parentNode.replaceChild(tmp.firstElementChild, el);
+        }
+      }
+    }
+
+    function setTrafficLevel(lv) { travelState.traffic = lv; saveTravelPrefs(); renderAll(); }
+    function toggleExpandAllLegs() { travelState.expandAll = !travelState.expandAll; saveTravelPrefs(); renderAll(); }
+    function toggleLegExpand(k) { travelState.expandedLegs[k] = !travelState.expandedLegs[k]; var p = k.split('|'); refreshTravelCardDom(p[0], p[1]); }
+    function setLegDepartTime(id, v) { if (hhmmToMinutes(v) !== null) { travelState.departTimes[id] = v; saveTravelPrefs(); renderAll(); } }
+    function setLegDepartNow(id) {
+      var n = new Date();
+      var s = (n.getHours() < 10 ? '0' : '') + n.getHours() + ':' + (n.getMinutes() < 10 ? '0' : '') + n.getMinutes();
+      travelState.departTimes[id] = s; saveTravelPrefs(); renderAll(); showToast('出發時間設為 ' + s);
+    }
+
+    // =========================================================================
+    // 6. LEAFLET MAP + CLICK-TO-ADD + FLIGHT ARC + ROUTE HIGHLIGHT
+    // =========================================================================
+    var map = null, baseLayer = null;
+    var spotLayerGroup = null, routeLayerGroup = null, foodLayerGroup = null, transitLayerGroup = null, activeRouteLayerGroup = null;
+    var tempPinMarker = null;
+
+    var BASEMAPS = {
+      voyager: { name: '清爽旅遊地圖 (CARTO)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attr: '&copy; OSM &copy; CARTO' },
+      osm: { name: '標準街道地圖 (OSM)', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '&copy; OSM' },
+      satellite: { name: '衛星實景地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' },
+      dark: { name: '深色夜間地圖 (CARTO)', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attr: '&copy; OSM &copy; CARTO' }
+    };
+
+    function initMap() {
+      var fb = document.getElementById('map-fallback');
+      if (typeof L === 'undefined') {
+        if (fb) fb.classList.remove('hidden');
+        return;
+      }
+      if (fb) fb.classList.add('hidden');
+      if (map) { map.invalidateSize(); return; }
+
+      spotLayerGroup = L.layerGroup();
+      routeLayerGroup = L.layerGroup();
+      foodLayerGroup = L.layerGroup();
+      transitLayerGroup = L.layerGroup();
+      activeRouteLayerGroup = L.layerGroup();
+
+      map = L.map('map', { center: [13.85, 100.1], zoom: 9, zoomControl: false });
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      setBasemap(uiState.basemap, false);
+      routeLayerGroup.addTo(map);
+      transitLayerGroup.addTo(map);
+      foodLayerGroup.addTo(map);
+      spotLayerGroup.addTo(map);
+      activeRouteLayerGroup.addTo(map);
+
+      map.on('click', function(ev) {
+        if (!uiState.addOnClick) return;
+        if (uiState.selectedItem) { closeDetailPanel(); return; }
+        placeTempPinAndPrompt(ev.latlng.lat, ev.latlng.lng, '新景點', true);
+      });
+      map.on('contextmenu', function(ev) {
+        placeTempPinAndPrompt(ev.latlng.lat, ev.latlng.lng, '新景點', true);
+      });
+
+      updateAddModeButtons();
+      renderMapMarkers();
+    }
+
+    function retryInitMap() { initMap(); }
+
+    function setBasemap(key, notify) {
+      uiState.basemap = key;
+      if (!map || typeof L === 'undefined') return;
+      if (baseLayer) map.removeLayer(baseLayer);
+      var bm = BASEMAPS[key] || BASEMAPS.voyager;
+      baseLayer = L.tileLayer(bm.url, { attribution: bm.attr, maxZoom: 19 }).addTo(map);
+      if (notify) showToast('已切換底圖：' + bm.name);
+      if (uiState.mode === 'mobile' && uiState.mobileTab === 'settings') renderMobilePage();
+    }
+
+    function toggleAddOnClickMode() {
+      uiState.addOnClick = !uiState.addOnClick;
+      updateAddModeButtons();
+      showToast(uiState.addOnClick ? '已開啟「點圖加點」：點擊地圖任意處新增景點' : '已關閉「點圖加點」');
+    }
+
+    function updateAddModeButtons() {
+      var mapEl = document.getElementById('map');
+      if (mapEl) {
+        if (uiState.addOnClick) mapEl.classList.add('map-crosshair');
+        else mapEl.classList.remove('map-crosshair');
+      }
+      var pcBtn = document.getElementById('pc-add-mode-btn');
+      if (pcBtn) {
+        pcBtn.textContent = uiState.addOnClick ? '➕ 點圖加點：開' : '➕ 點圖加點：關';
+        pcBtn.className = uiState.addOnClick ? 'px-3 py-1.5 rounded-full bg-teal-600 text-white shadow-md border border-teal-700 text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-600 shadow-md border border-slate-200 text-xs font-bold';
+      }
+      var mBtn = document.getElementById('mob-add-mode-btn');
+      if (mBtn) {
+        mBtn.className = uiState.addOnClick ? 'px-3 py-1.5 rounded-full bg-teal-600 text-white shadow text-xs font-bold whitespace-nowrap' : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-500 shadow text-xs font-bold border border-slate-200 whitespace-nowrap';
+      }
+    }
+
+    function renderMapMarkers() {
+      if (!map || !spotLayerGroup) return;
+      spotLayerGroup.clearLayers(); routeLayerGroup.clearLayers(); foodLayerGroup.clearLayers(); transitLayerGroup.clearLayers();
+
+      if (uiState.layers.transit) {
+        TRANSIT_LINES.forEach(function(line) {
+          L.polyline(line.coords, { color: line.color, weight: 4, opacity: 0.75 }).addTo(transitLayerGroup);
+        });
+        TRANSIT_GUIDE.forEach(function(st) {
+          var icon = L.divIcon({ className: '', html: '<div class="custom-transit-marker" style="background:' + st.color + ';">' + escapeHtml(st.code) + '</div>', iconSize: [34, 18], iconAnchor: [17, 9] });
+          L.marker([st.lat, st.lng], { icon: icon }).on('click', function() { openDetailPanel('transit', st.id); }).bindTooltip(escapeHtml(st.line + ' · ' + st.name), { direction: 'top', offset: [0, -10] }).addTo(transitLayerGroup);
+        });
+      }
+
+      if (uiState.layers.food) {
+        MICHELIN_FOOD.forEach(function(f) {
+          var icon = L.divIcon({ className: '', html: '<div class="custom-food-marker" style="width:28px;height:28px;">🍜</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
+          L.marker([f.lat, f.lng], { icon: icon }).on('click', function() { openDetailPanel('food', f.id); }).bindTooltip(escapeHtml(f.name + ' (' + f.badge + ')'), { direction: 'top', offset: [0, -14] }).addTo(foodLayerGroup);
+        });
+      }
+
+      if (uiState.layers.routes) {
+        for (var d = 1; d <= 7; d++) {
+          if (uiState.dayFilter !== 'all' && Number(uiState.dayFilter) !== d) continue;
+          var ds = appState.spots.filter(function(s) { return s.day === d; });
+          if (ds.length > 1) {
+            L.polyline(ds.map(function(s) { return [s.lat, s.lng]; }), { color: DAY_META[d].color, weight: 3.5, opacity: 0.65, dashArray: '6, 8' }).addTo(routeLayerGroup);
+          }
+        }
+      }
+
+      var filtered = uiState.dayFilter === 'all' ? appState.spots : appState.spots.filter(function(s) { return s.day === Number(uiState.dayFilter); });
+      filtered.forEach(function(sp) {
+        var meta = DAY_META[sp.day] || DAY_META[1];
+        var isAlt = sp.status === '二選一' || sp.name.indexOf('二選一') >= 0 || sp.name.indexOf('替代') >= 0;
+        var hasCustomIcon = !!(sp.icon && String(sp.icon).trim());
+        var inner = hasCustomIcon
+          ? '<span style="font-size:15px;">' + escapeHtml(sp.icon) + '</span><span class="spot-day-mini" style="background:' + meta.color + ';">' + meta.short + '</span>'
+          : meta.short;
+        var sz = hasCustomIcon ? 36 : 32;
+        var bg = hasCustomIcon ? '#ffffff' : meta.color;
+        var icon = L.divIcon({
+          className: '',
+          html: '<div class="custom-spot-marker ' + (isAlt ? 'is-alt' : '') + '" style="background:' + bg + ';border-color:' + meta.color + ';color:' + (hasCustomIcon ? '#0f172a' : '#ffffff') + ';width:' + sz + 'px;height:' + sz + 'px;">' + inner + '</div>',
+          iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2]
+        });
+        L.marker([sp.lat, sp.lng], { icon: icon, zIndexOffset: 500 })
+          .on('click', function() { openDetailPanel('spot', sp.id); })
+          .bindTooltip('<b>D' + sp.day + '</b> ' + escapeHtml(sp.name), { direction: 'top', offset: [0, -18] })
+          .addTo(spotLayerGroup);
+      });
+    }
+
+    function highlightLegOnMap(fromId, toId, mode) {
+      var from = appState.spots.find(function(s) { return s.id === fromId; });
+      var to = appState.spots.find(function(s) { return s.id === toId; });
+      if (!from || !to) return;
+      travelState.activeRouteKey = fromId + '|' + toId;
+      if (uiState.mode === 'pc' && uiState.pcView === 'kanban') setPcView('map');
+      if (uiState.mode === 'mobile') { closeDetailPanel(); if (uiState.mobileTab !== 'map') setMobileTab('map'); }
+      if (mode !== 'flight') enqueueOsrm(from, to, true);
+      setTimeout(function() { if (map) { map.invalidateSize(); drawRouteOnMap(from, to, true, mode || 'road'); } }, 140);
+    }
+
+    function drawRouteOnMap(from, to, fit, mode) {
+      if (!activeRouteLayerGroup) return;
+      activeRouteLayerGroup.clearLayers();
+      var latlngs;
+      if (mode === 'flight') {
+        latlngs = [];
+        var n = 36;
+        var midLat = (from.lat + to.lat) / 2, midLng = (from.lng + to.lng) / 2;
+        var dist = haversineKm(from.lat, from.lng, to.lat, to.lng);
+        var bend = Math.min(8, Math.max(0.25, dist * 0.0018));
+        var ctrlLat = midLat + bend, ctrlLng = midLng;
+        for (var i = 0; i <= n; i++) {
+          var t = i / n, u = 1 - t;
+          latlngs.push([u * u * from.lat + 2 * u * t * ctrlLat + t * t * to.lat, u * u * from.lng + 2 * u * t * ctrlLng + t * t * to.lng]);
+        }
+        L.polyline(latlngs, { color: '#0284c7', weight: 4, opacity: 0.95, dashArray: '8, 8', className: 'active-route-dash' }).addTo(activeRouteLayerGroup);
+        var midPt = latlngs[Math.floor(n / 2)];
+        L.marker(midPt, { icon: L.divIcon({ className: '', html: '<div style="font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));">✈️</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(activeRouteLayerGroup);
+      } else {
+        var cached = osrmCache[getLegCacheKey(from, to)];
+        latlngs = (cached && cached.coords && cached.coords.length >= 2) ? cached.coords : [[from.lat, from.lng], [to.lat, to.lng]];
+        L.polyline(latlngs, { color: '#ffffff', weight: 9, opacity: 0.9 }).addTo(activeRouteLayerGroup);
+        L.polyline(latlngs, { color: '#0f766e', weight: 5, dashArray: cached ? '10, 6' : '6, 8', className: 'active-route-dash' }).addTo(activeRouteLayerGroup);
+      }
+      L.marker([from.lat, from.lng], { icon: L.divIcon({ className: '', html: '<div class="route-endpoint-badge" style="background:#0f766e;">起</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(activeRouteLayerGroup);
+      L.marker([to.lat, to.lng], { icon: L.divIcon({ className: '', html: '<div class="route-endpoint-badge" style="background:#e11d48;">終</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(activeRouteLayerGroup);
+
+      var info = computeTravelInfo(from, to, 0);
+      var pm = info.modes[0];
+      var pill = document.getElementById('active-route-pill');
+      var pt = document.getElementById('active-route-pill-text');
+      if (pill && pt) {
+        pt.textContent = mode === 'flight' ? ('✈️ 航線 ' + Math.round(info.airKm) + 'km · 約 ' + formatDuration(pm.minutes)) : (pm.icon + ' ' + info.roadKm.toFixed(1) + 'km · 約 ' + formatDuration(pm.minutes));
+        pill.classList.remove('hidden');
+      }
+      if (fit && map) map.fitBounds(L.latLngBounds(latlngs), { padding: [55, 55], maxZoom: 15 });
+    }
+
+    function clearRouteHighlight() {
+      travelState.activeRouteKey = null;
+      if (activeRouteLayerGroup) activeRouteLayerGroup.clearLayers();
+      var pill = document.getElementById('active-route-pill');
+      if (pill) pill.classList.add('hidden');
+      renderAll();
+    }
+
+    function focusRegion(region) {
+      if (uiState.mode === 'pc' && uiState.pcView === 'kanban') setPcView('map');
+      if (uiState.mode === 'mobile' && uiState.mobileTab !== 'map') setMobileTab('map');
+      setTimeout(function() {
+        if (!map) return;
+        map.invalidateSize();
+        if (region === 'all') map.flyTo([13.95, 99.9], 8, { duration: 0.7 });
+        else if (region === 'bkk') map.flyTo([13.745, 100.545], 12, { duration: 0.7 });
+        else if (region === 'kan') map.flyTo([14.12, 99.38], 10, { duration: 0.7 });
+      }, 60);
+    }
+
+    function flyToCoords(lat, lng, zoom) {
+      if (uiState.mode === 'pc' && uiState.pcView === 'kanban') setPcView('map');
+      if (uiState.mode === 'mobile' && uiState.mobileTab !== 'map') setMobileTab('map');
+      setTimeout(function() {
+        if (map) { map.invalidateSize(); map.flyTo([lat, lng], zoom || 15, { duration: 0.7 }); }
+      }, 90);
+    }
+
+    function toggleLayer(name) {
+      uiState.layers[name] = !uiState.layers[name];
+      renderMapMarkers(); renderHeader();
+      if (uiState.mode === 'mobile' && uiState.mobileTab === 'settings') renderMobilePage();
+      var fb = document.getElementById('mob-lyr-food'), tb = document.getElementById('mob-lyr-transit');
+      if (fb) fb.className = uiState.layers.food ? 'px-3 py-1.5 rounded-full bg-amber-500 text-white shadow text-xs font-bold whitespace-nowrap' : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-500 shadow text-xs font-bold border border-slate-200 whitespace-nowrap';
+      if (tb) tb.className = uiState.layers.transit ? 'px-3 py-1.5 rounded-full bg-emerald-600 text-white shadow text-xs font-bold whitespace-nowrap' : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-500 shadow text-xs font-bold border border-slate-200 whitespace-nowrap';
+    }
+
+    // =========================================================================
+    // 7. MODE, VIEW & HEADER RENDERING
+    // =========================================================================
+    function toggleAppMode() {
+      uiState.mode = uiState.mode === 'pc' ? 'mobile' : 'pc';
+      safeSet(MODE_KEY, uiState.mode);
+      closeDetailPanel(); applyModeLayout();
+    }
+
+    function applyModeLayout() {
+      document.body.className = uiState.mode === 'mobile' ? 'mode-mobile' : 'mode-pc';
+      var pcSide = document.getElementById('pc-left-sidebar'), pcLeg = document.getElementById('pc-map-legend'), pcTools = document.getElementById('pc-map-tools');
+      var pcKanban = document.getElementById('pc-kanban-view'), pcRight = document.getElementById('pc-right-panel');
+      var mobNav = document.getElementById('mobile-bottom-nav'), mobPage = document.getElementById('mobile-page-container'), mobOvr = document.getElementById('mobile-map-overlay');
+
+      if (uiState.mode === 'pc') {
+        mobNav.classList.add('hidden'); mobPage.classList.add('hidden'); mobOvr.classList.add('hidden');
+        document.getElementById('mobile-bottom-sheet').classList.add('closed');
+        document.getElementById('mobile-bottom-sheet').classList.remove('open');
+        if (uiState.pcView === 'kanban') {
+          pcSide.classList.add('hidden'); pcLeg.classList.add('hidden'); pcLeg.classList.remove('flex'); pcTools.classList.add('hidden'); pcRight.classList.add('hidden');
+          pcKanban.classList.remove('hidden'); pcKanban.classList.add('flex');
+          renderKanbanView();
+        } else {
+          pcKanban.classList.add('hidden'); pcKanban.classList.remove('flex');
+          pcSide.classList.remove('hidden'); pcSide.classList.add('flex');
+          pcLeg.classList.remove('hidden'); pcLeg.classList.add('flex');
+          pcTools.classList.remove('hidden');
+          pcRight.classList.remove('hidden'); pcRight.classList.add('flex');
+          setPcTab(uiState.pcTab);
+        }
+      } else {
+        pcSide.classList.add('hidden'); pcSide.classList.remove('flex');
+        pcLeg.classList.add('hidden'); pcLeg.classList.remove('flex');
+        pcTools.classList.add('hidden');
+        pcKanban.classList.add('hidden'); pcRight.classList.add('hidden');
+        mobNav.classList.remove('hidden');
+        updateMobileTabUI();
+      }
+      renderHeader(); renderLegend();
+      setTimeout(function() { if (map) map.invalidateSize(); }, 150);
+    }
+
+    function setPcView(v) { uiState.pcView = v; closeDetailPanel(); applyModeLayout(); }
+    function setPcTab(t) {
+      uiState.pcTab = t;
+      ['itinerary', 'food', 'transit', 'checklist'].forEach(function(k) {
+        var b = document.getElementById('pc-tab-' + k);
+        if (b) b.className = k === t ? 'py-3 text-center border-b-2 border-brand text-brand bg-white font-bold' : 'py-3 text-center border-b-2 border-transparent text-slate-600 font-medium';
+      });
+      renderPcSidebar();
+    }
+    function setMobileTab(t) {
+      uiState.mobileTab = t;
+      if (t !== 'map') closeDetailPanel();
+      updateMobileTabUI();
+      if (t === 'map') setTimeout(function() { if (map) map.invalidateSize(); }, 120);
+    }
+    function updateMobileTabUI() {
+      var mobPage = document.getElementById('mobile-page-container'), mobOvr = document.getElementById('mobile-map-overlay');
+      ['itinerary', 'map', 'explore', 'settings'].forEach(function(k) {
+        var b = document.getElementById('mob-nav-' + k);
+        if (b) b.className = k === uiState.mobileTab ? 'py-2 flex flex-col items-center justify-center gap-0.5 text-brand font-bold relative' : 'py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative';
+      });
+      if (uiState.mobileTab === 'map') { mobPage.classList.add('hidden'); mobOvr.classList.remove('hidden'); }
+      else { mobOvr.classList.add('hidden'); mobPage.classList.remove('hidden'); renderMobilePage(); }
+      updateTodoBadges();
+    }
+    function setDayFilter(d) { uiState.dayFilter = d; renderMapMarkers(); if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setExploreSubTab(s) { uiState.exploreSubTab = s; renderMobilePage(); }
+    function setFoodFilter(c) { uiState.foodFilter = c; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+
+    function getSyncBadgeHtml() {
+      if (!uiState.isOnline) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 離線</button>';
+      if (uiState.syncStatus === 'synced') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 text-[11px] font-bold">● 雲端同步</button>';
+      if (uiState.pendingSync) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 待補傳</button>';
+      return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-600/60 text-slate-200 text-[11px] font-medium">● 本機儲存</button>';
+    }
+
+    function updateTodoBadges() {
+      var rem = appState.checklist.filter(function(c) { return !c.done; }).length;
+      var el = document.getElementById('mob-todo-badge');
+      if (el) { el.textContent = rem; if (rem > 0) el.classList.remove('hidden'); else el.classList.add('hidden'); }
+    }
+
+    function renderHeader() {
+      var h = document.getElementById('top-header');
+      var rem = appState.checklist.filter(function(c) { return !c.done; }).length;
+      if (uiState.mode === 'mobile') {
+        h.innerHTML = '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+          '<div class="min-w-0"><div class="font-extrabold text-sm truncate">🇹🇭 曼谷 × 北碧 7 日行程</div>' +
+          '<div class="flex items-center gap-2 mt-0.5"><span class="text-[11px] text-slate-300">1/22–1/28</span>' + getSyncBadgeHtml() + '</div></div>' +
+          '<button onclick="toggleAppMode()" class="shrink-0 bg-teal-500 text-white font-bold text-xs px-3 py-2 rounded-xl shadow">🖥️ PC</button></div>';
+      } else {
+        h.innerHTML = '<div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2.5"><span class="font-extrabold text-sm">🇹🇭 曼谷 × 北碧 7 日行程地圖</span><span class="text-[11px] bg-teal-600/40 text-teal-200 px-2 py-0.5 rounded">1/22–1/28</span>' + getSyncBadgeHtml() + '</div>' +
+          '<div class="flex-1 max-w-sm min-w-[180px] flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1">' +
+            '<input id="pc-search-input" type="text" placeholder="搜尋地址、機場(TPE/DMK)或經緯度…" class="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none" onkeydown="if(event.key===\'Enter\') handleUniversalSearch(this.value)">' +
+            '<button onclick="handleUniversalSearch(document.getElementById(\'pc-search-input\').value)" class="text-[11px] bg-teal-600 text-white font-bold px-2 py-1 rounded-lg ml-1 shrink-0">加點</button>' +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<button onclick="setPcView(\'' + (uiState.pcView === 'map' ? 'kanban' : 'map') + '\')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">' + (uiState.pcView === 'map' ? '📊 7日看板' : '🗺️ 地圖') + '</button>' +
+            '<select onchange="setBasemap(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-2 py-1.5">' +
+              '<option value="voyager"' + (uiState.basemap === 'voyager' ? ' selected' : '') + '>清爽旅遊</option>' +
+              '<option value="osm"' + (uiState.basemap === 'osm' ? ' selected' : '') + '>標準街道</option>' +
+              '<option value="satellite"' + (uiState.basemap === 'satellite' ? ' selected' : '') + '>衛星實景</option>' +
+              '<option value="dark"' + (uiState.basemap === 'dark' ? ' selected' : '') + '>深色夜間</option>' +
+            '</select>' +
+            '<button onclick="openQuickPhotoModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">📸 照片</button>' +
+            '<button onclick="openDownloadOnlineModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300">🌐 線上HTML</button>' +
+            '<button onclick="downloadOfflineHtml()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-teal-300">📥 離線HTML</button>' +
+            '<button onclick="setPcView(\'map\');setPcTab(\'checklist\');" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">✅ ' + rem + '</button>' +
+            '<button onclick="toggleAppMode()" class="bg-teal-500 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow">📱 手機</button>' +
+          '</div></div>';
+      }
+      updateTodoBadges();
+    }
+
+    function renderLegend() {
+      var c = document.getElementById('legend-days');
+      if (!c) return;
+      c.innerHTML = Object.keys(DAY_META).map(function(k) {
+        var d = DAY_META[k];
+        return '<button onclick="setDayFilter(' + d.day + ')" class="flex items-center gap-1.5 px-1.5 py-1 rounded hover:bg-slate-100 text-left ' + (Number(uiState.dayFilter) === d.day ? 'bg-slate-100 font-bold' : '') + '">' +
+          '<span class="w-3 h-3 rounded-full shrink-0" style="background:' + d.color + '"></span>' +
+          '<span class="truncate text-[11px]">' + d.short + ' ' + d.title + '</span></button>';
+      }).join('');
+    }
+
+    function getStatusBadge(status) {
+      if (status === '已確認') return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">✓ 已確認</span>';
+      if (status === '二選一') return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">⚖️ 二選一</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">⏳ 待確認</span>';
+    }
+    function getGoogleMapsUrl(name, lat, lng) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) + '&center=' + lat + ',' + lng; }
+    function getGoogleSearchUrl(name) { return 'https://www.google.com/search?q=' + encodeURIComponent(name + ' 泰國 照片 評論'); }
+
+    // =========================================================================
+    // 8. LISTS, KANBAN & DETAIL PANEL
+    // =========================================================================
+    function renderPcSidebar() {
+      var body = document.getElementById('pc-sidebar-body');
+      if (!body) return;
+      if (uiState.pcTab === 'itinerary') body.innerHTML = renderItineraryListHtml(false);
+      else if (uiState.pcTab === 'food') body.innerHTML = renderFoodListHtml(false);
+      else if (uiState.pcTab === 'transit') body.innerHTML = renderTransitListHtml(false);
+      else body.innerHTML = renderChecklistHtml(false);
+    }
+
+    function renderItineraryListHtml(isMob) {
+      var pills = '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10 space-y-2">' +
+        '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">' +
+          '<button onclick="setDayFilter(\'all\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.dayFilter === 'all' ? 'bg-brand-navy text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">全部 (' + appState.spots.length + ')</button>' +
+          Object.keys(DAY_META).map(function(k) {
+            var d = DAY_META[k], act = Number(uiState.dayFilter) === d.day;
+            return '<button onclick="setDayFilter(' + d.day + ')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (act ? 'text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '" style="' + (act ? 'background:' + d.color : '') + '">' + d.short + ' ' + d.date.split('（')[0] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="bg-white rounded-xl border border-slate-200 px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap shadow-sm">' +
+          '<div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-slate-600">🚦 路況</span><div class="inline-flex bg-slate-100 p-0.5 rounded-lg">' +
+            [['smooth','順暢'],['normal','一般'],['peak','尖峰']].map(function(o) {
+              return '<button onclick="setTrafficLevel(\'' + o[0] + '\')" class="px-2 py-1 rounded-md text-[11px] font-bold ' + (travelState.traffic === o[0] ? 'bg-brand text-white shadow' : 'text-slate-600') + '">' + o[1] + '</button>';
+            }).join('') +
+          '</div></div>' +
+          '<button onclick="toggleExpandAllLegs()" class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700">' + (travelState.expandAll ? '▲ 精簡交通' : '▼ 展開全部') + '</button>' +
+        '</div></div>';
+
+      var days = uiState.dayFilter === 'all' ? [1,2,3,4,5,6,7] : [Number(uiState.dayFilter)];
+      var secs = days.map(function(dn) {
+        var ds = appState.spots.filter(function(s) { return s.day === dn; });
+        if (!ds.length) return '';
+        var meta = DAY_META[dn];
+        var hdr = uiState.dayFilter === 'all' ? '<div class="flex items-center gap-2 pt-2 pb-1"><span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white" style="background:' + meta.color + '">' + meta.short + ' · ' + meta.date + '</span><span class="text-xs font-bold text-slate-700">' + meta.title + '</span><span class="text-[11px] text-slate-400 ml-auto">' + ds.length + ' 站</span></div>' : '';
+        var cards = ds.map(function(sp, i) {
+          var ico = sp.icon ? ('<span class="mr-1">' + escapeHtml(sp.icon) + '</span>') : '';
+          var photoBtn = sp.photoFolderUrl ? '<a href="' + escapeHtml(sp.photoFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">🖼️ 相簿</a>' : '';
+          var card = '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="h-1.5 w-full" style="background:' + meta.color + '"></div>' +
+            '<div class="' + (isMob ? 'p-3.5' : 'p-3') + '">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 flex-wrap min-w-0"><span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white" style="background:' + meta.color + '">' + meta.short + ' #' + (i+1) + '</span><span class="text-xs font-semibold text-slate-500">' + escapeHtml(sp.time) + '</span></div>' +
+                '<button onclick="cycleSpotStatus(\'' + escapeJsStr(sp.id) + '\')" class="shrink-0">' + getStatusBadge(sp.status) + '</button>' +
+              '</div>' +
+              '<h3 onclick="openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');flyToCoords(' + sp.lat + ',' + sp.lng + ');" class="font-bold text-sm mt-1.5 text-slate-900 cursor-pointer hover:text-brand leading-snug">' + ico + escapeHtml(sp.name) + '</h3>' +
+              (sp.transit ? '<p class="text-xs text-slate-500 mt-1 truncate">🚆 ' + escapeHtml(sp.transit) + '</p>' : '') +
+              (sp.notes ? '<p class="text-xs text-slate-600 mt-1.5 line-clamp-2 bg-slate-50 p-2 rounded-lg">' + escapeHtml(sp.notes) + '</p>' : '') +
+              '<div class="flex items-center justify-between gap-1.5 mt-3 pt-2 border-t border-slate-100 flex-wrap">' +
+                '<div class="flex items-center gap-1">' +
+                  '<button onclick="moveSpot(\'' + escapeJsStr(sp.id) + '\',-1)" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold">↑</button>' +
+                  '<button onclick="moveSpot(\'' + escapeJsStr(sp.id) + '\',1)" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold">↓</button>' +
+                  '<button onclick="openSpotPhotoModal(\'' + escapeJsStr(sp.id) + '\')" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold">📸</button>' +
+                  photoBtn +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button onclick="openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">✏️ 詳情</button>' +
+                  '<button onclick="flyToCoords(' + sp.lat + ',' + sp.lng + ');openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');" class="px-2.5 py-1 rounded-lg bg-brand text-white text-xs font-bold">📍 定位</button>' +
+                '</div>' +
+              '</div></div></div>';
+          return card + (ds[i+1] ? renderTravelConnectorHtml(sp, ds[i+1], i, false) : '');
+        }).join('');
+        return hdr + '<div class="space-y-1.5">' + cards + '</div>';
+      }).join('');
+      return pills + '<div class="space-y-2 mt-2">' + secs + '</div>';
+    }
+
+    function renderFoodListHtml(isMob) {
+      var cats = ['全部','星級','必比登','人氣名店','北碧順路'];
+      var bar = '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sticky top-0 bg-slate-50/95 py-1 z-10">' +
+        cats.map(function(c) { return '<button onclick="setFoodFilter(\'' + c + '\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.foodFilter === c ? 'bg-amber-500 text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">' + c + '</button>'; }).join('') + '</div>';
+      var list = uiState.foodFilter === '全部' ? MICHELIN_FOOD : MICHELIN_FOOD.filter(function(f) { return f.type === uiState.foodFilter; });
+      return bar + '<div class="space-y-2.5 mt-2">' + list.map(function(f) {
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
+          '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">' + escapeHtml(f.badge) + '</span> <span class="text-[11px] text-slate-400">' + escapeHtml(f.area + ' · ' + f.price) + '</span>' +
+          '<h4 class="font-bold text-sm mt-1 text-slate-900">' + escapeHtml(f.name) + '</h4>' +
+          '<p class="text-xs text-slate-600 mt-1">🍽️ ' + escapeHtml(f.dish) + '</p>' +
+          '<p class="text-xs text-slate-500">🚆 ' + escapeHtml(f.transit) + '</p>' +
+          '<div class="flex gap-2 mt-2.5">' +
+            '<button onclick="flyToCoords(' + f.lat + ',' + f.lng + ');openDetailPanel(\'food\',\'' + escapeJsStr(f.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">🗺️ 地圖</button>' +
+            '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加入</button>' +
+          '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    function renderTransitListHtml() {
+      return '<div class="space-y-2.5">' + TRANSIT_GUIDE.map(function(st) {
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
+          '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="px-2 py-0.5 rounded text-xs font-extrabold text-white" style="background:' + st.color + '">' + escapeHtml(st.code) + '</span><span class="font-bold text-sm truncate">' + escapeHtml(st.name) + '</span></div><span class="text-[11px] text-slate-400">' + escapeHtml(st.line) + '</span></div>' +
+          '<p class="text-xs text-slate-600 mt-1.5"><b>周邊：</b>' + escapeHtml(st.spots) + '</p>' +
+          '<p class="text-xs text-teal-700 bg-teal-50 p-2 rounded-lg mt-1.5">💡 ' + escapeHtml(st.tip) + '</p>' +
+          '<div class="flex gap-2 mt-2"><button onclick="flyToCoords(' + st.lat + ',' + st.lng + ',15);openDetailPanel(\'transit\',\'' + escapeJsStr(st.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">📍 定位</button>' +
+          '<a href="' + getGoogleMapsUrl(st.name + ' Bangkok', st.lat, st.lng) + '" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 rounded-xl bg-brand/10 text-brand text-xs font-bold text-center">🧭 導航</a></div></div>';
+      }).join('') + '</div>';
+    }
+
+    function renderChecklistHtml() {
+      var total = appState.checklist.length, done = appState.checklist.filter(function(c) { return c.done; }).length;
+      var pct = total ? Math.round((done / total) * 100) : 0;
+      return '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm mb-3">' +
+        '<div class="flex items-center justify-between text-sm font-bold"><span>✅ 待確認與行前追蹤</span><span class="text-brand">' + done + ' / ' + total + ' (' + pct + '%)</span></div>' +
+        '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-2"><div class="h-full bg-brand" style="width:' + pct + '%"></div></div>' +
+        '<div class="flex gap-2 mt-3"><input id="new-todo-input" type="text" placeholder="新增待辦項目…" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none" onkeydown="if(event.key===\'Enter\') addTodoItem()"><button onclick="addTodoItem()" class="px-3.5 py-2 rounded-xl bg-brand text-white font-bold text-xs">＋新增</button></div>' +
+      '</div><div class="space-y-2">' + appState.checklist.map(function(item) {
+        return '<div class="bg-white rounded-xl border border-slate-200 p-3 flex items-start gap-3">' +
+          '<input type="checkbox" ' + (item.done ? 'checked' : '') + ' onchange="toggleTodo(\'' + escapeJsStr(item.id) + '\')" class="w-5 h-5 mt-0.5 accent-teal-600 shrink-0">' +
+          '<span onclick="toggleTodo(\'' + escapeJsStr(item.id) + '\')" class="flex-1 text-xs leading-relaxed cursor-pointer ' + (item.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium') + '">' + escapeHtml(item.text) + '</span>' +
+          '<button onclick="deleteTodo(\'' + escapeJsStr(item.id) + '\')" class="text-slate-300 hover:text-rose-500 text-xs">✕</button></div>';
+      }).join('') + '</div>';
+    }
+
+    function renderMobilePage() {
+      var c = document.getElementById('mobile-page-container');
+      if (!c) return;
+      if (uiState.mobileTab === 'itinerary') { c.innerHTML = '<div class="p-3">' + renderItineraryListHtml(true) + '</div>'; return; }
+      if (uiState.mobileTab === 'explore') {
+        c.innerHTML = '<div class="p-3"><div class="grid grid-cols-2 bg-slate-200 p-1 rounded-2xl mb-3 no-select">' +
+          '<button onclick="setExploreSubTab(\'food\')" class="py-2 rounded-xl text-sm font-bold ' + (uiState.exploreSubTab === 'food' ? 'bg-white text-brand shadow' : 'text-slate-600') + '">🍜 25 名店</button>' +
+          '<button onclick="setExploreSubTab(\'transit\')" class="py-2 rounded-xl text-sm font-bold ' + (uiState.exploreSubTab === 'transit' ? 'bg-white text-brand shadow' : 'text-slate-600') + '">🚇 17 捷運</button></div>' +
+          (uiState.exploreSubTab === 'food' ? renderFoodListHtml(true) : renderTransitListHtml(true)) + '</div>';
+        return;
+      }
+      var installed = isStandalone();
+      c.innerHTML = '<div class="p-4 space-y-4">' +
+        '<div class="bg-gradient-to-br from-slate-900 to-teal-900 text-white rounded-2xl p-4 shadow-md space-y-2.5">' +
+          '<div class="flex items-center justify-between"><div><div class="font-extrabold text-base">📲 App 安裝與快取</div><div class="text-xs text-teal-200 mt-0.5">' + (installed ? '✓ 已安裝為全螢幕 App' : '支援 Android / iOS 加入主畫面') + '</div></div>' +
+          '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/30 text-emerald-200">' + (uiState.isOnline ? '線上' : '離線') + '</span></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<button onclick="triggerPwaInstall()" class="touch-btn rounded-xl bg-teal-400 text-slate-900 font-extrabold text-xs">＋ 安裝 App</button>' +
+            '<button onclick="clearTileCache()" class="touch-btn rounded-xl bg-white/15 text-white font-bold text-xs">🧹 清除圖磚快取</button>' +
+          '</div>' +
+          '<div id="sw-cache-stats" class="text-[11px] text-slate-300"></div>' +
+        '</div>' +
+        '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">' +
+          '<h3 class="font-bold text-base">📸 Google 雲端照片備份（方案 A）</h3>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<button onclick="openQuickPhotoModal()" class="touch-btn rounded-xl bg-amber-500 text-white font-bold text-xs">📸 隨手拍 / 佇列</button>' +
+            '<button onclick="openPhotoSettingsModal()" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">⚙️ 設定網址與密碼</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">' +
+          '<h3 class="font-bold text-base mb-1.5">📍 搜尋地址／機場／經緯度加點</h3>' +
+          '<div class="flex gap-2"><input id="mob-settings-search" type="search" placeholder="如 TPE、桃園機場、13.745,100.534" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none" onkeydown="if(event.key===\'Enter\') handleUniversalSearch(this.value)">' +
+          '<button onclick="handleUniversalSearch(document.getElementById(\'mob-settings-search\').value)" class="touch-btn px-4 rounded-xl bg-brand text-white font-bold text-sm">搜尋</button></div>' +
+        '</div>' +
+        '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">' +
+          '<h3 class="font-bold text-base">🗺️ 地圖底圖與圖層</h3>' +
+          '<div class="grid grid-cols-2 gap-2">' + Object.keys(BASEMAPS).map(function(k) {
+            return '<button onclick="setBasemap(\'' + k + '\',true)" class="touch-btn rounded-xl text-xs font-bold border ' + (uiState.basemap === k ? 'bg-brand text-white border-brand' : 'bg-slate-50 text-slate-700 border-slate-200') + '">' + BASEMAPS[k].name.split(' (')[0] + '</button>';
+          }).join('') + '</div>' +
+        '</div>' +
+        '<div>' + renderChecklistHtml() + '</div>' +
+        '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">' +
+          '<h3 class="font-bold text-base">💾 雲端同步、匯出與重置</h3>' +
+          '<button onclick="openSyncModal()" class="w-full touch-btn rounded-xl bg-slate-800 text-white font-bold text-sm">☁️ 管理 Firebase 雲端同步／房間</button>' +
+          '<button onclick="openDownloadOnlineModal()" class="w-full touch-btn rounded-xl bg-sky-600 text-white font-bold text-sm">🌐 下載此版線上版 HTML</button>' +
+          '<button onclick="downloadOfflineHtml()" class="w-full touch-btn rounded-xl bg-brand text-white font-bold text-sm">📥 下載單一離線 HTML（含快照）</button>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<button onclick="exportJson()" class="touch-btn rounded-xl bg-slate-100 text-xs font-bold">📤 匯出 JSON</button>' +
+            '<button onclick="document.getElementById(\'json-import-input\').click()" class="touch-btn rounded-xl bg-slate-100 text-xs font-bold">📂 匯入 JSON</button>' +
+          '</div>' +
+          '<button onclick="confirmResetTrip()" class="w-full touch-btn rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">🔄 重置為預設行程</button>' +
+        '</div></div>';
+      requestCacheStats();
+    }
+
+    function renderKanbanView() {
+      var hdr = document.getElementById('kanban-header'), cols = document.getElementById('kanban-columns');
+      if (!hdr || !cols) return;
+      var conf = appState.spots.filter(function(s) { return s.status === '已確認'; }).length;
+      var alt = appState.spots.filter(function(s) { return s.status === '二選一'; }).length;
+      hdr.innerHTML = '<div class="flex items-center gap-3 flex-wrap"><h2 class="font-extrabold text-lg">📊 7 日總覽看板</h2>' +
+        '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">✓ 已確認 ' + conf + '</span>' +
+        '<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">⏳ 待確認 ' + (appState.spots.length - conf - alt) + '</span>' +
+        '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">⚖️ 二選一 ' + alt + '</span></div>' +
+        '<div class="flex gap-2"><button onclick="openDownloadOnlineModal()" class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 text-xs font-bold">🌐 下載線上HTML</button>' +
+        '<button onclick="setPcView(\'map\')" class="px-3.5 py-1.5 rounded-xl bg-brand text-white text-xs font-bold">🗺️ 返回地圖</button></div>';
+      cols.innerHTML = Object.keys(DAY_META).map(function(k) {
+        var d = DAY_META[k], ds = appState.spots.filter(function(s) { return s.day === d.day; });
+        return '<div class="w-[290px] shrink-0 bg-slate-200/70 rounded-2xl flex flex-col max-h-full overflow-hidden">' +
+          '<div class="p-3 text-white font-bold flex justify-between" style="background:' + d.color + '"><span>' + d.short + ' · ' + d.date + ' ' + d.title + '</span><span>' + ds.length + '</span></div>' +
+          '<div class="flex-1 overflow-y-auto p-2.5 space-y-2 scroll-touch">' + ds.map(function(sp) {
+            return '<div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">' +
+              '<div class="flex justify-between gap-1 mb-1"><span class="text-[11px] text-slate-500 truncate">' + escapeHtml(sp.time) + '</span>' + getStatusBadge(sp.status) + '</div>' +
+              '<div class="font-bold text-sm">' + (sp.icon ? escapeHtml(sp.icon) + ' ' : '') + escapeHtml(sp.name) + '</div>' +
+              '<button onclick="setPcView(\'map\');openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');flyToCoords(' + sp.lat + ',' + sp.lng + ');" class="mt-2 px-2 py-1 rounded bg-brand/10 text-brand text-[11px] font-bold">📍 地圖定位</button></div>';
+          }).join('') + '</div></div>';
+      }).join('');
+    }
+
+    function openDetailPanel(type, id) {
+      uiState.selectedItem = { type: type, id: id };
+      var html = buildDetailHtml(type, id);
+      if (uiState.mode === 'pc') {
+        document.getElementById('pc-right-panel-content').innerHTML = html;
+        var p = document.getElementById('pc-right-panel'); p.classList.remove('closed'); p.classList.add('open');
+      } else {
+        if (uiState.mobileTab !== 'map') { uiState.mobileTab = 'map'; updateMobileTabUI(); }
+        document.getElementById('mobile-bottom-sheet-content').innerHTML = html;
+        var s = document.getElementById('mobile-bottom-sheet'); s.classList.remove('closed'); s.classList.add('open');
+      }
+    }
+    function closeDetailPanel() {
+      uiState.selectedItem = null;
+      var p = document.getElementById('pc-right-panel'); if (p) { p.classList.add('closed'); p.classList.remove('open'); }
+      var s = document.getElementById('mobile-bottom-sheet'); if (s) { s.classList.add('closed'); s.classList.remove('open'); }
+    }
+
+    function buildDetailHtml(type, id) {
+      if (type === 'spot') {
+        var sp = appState.spots.find(function(x) { return x.id === id; });
+        if (!sp) return '';
+        var meta = DAY_META[sp.day] || DAY_META[1];
+        var sameDay = appState.spots.filter(function(x) { return x.day === sp.day; });
+        var idx = sameDay.findIndex(function(x) { return x.id === sp.id; });
+        var next = idx >= 0 ? sameDay[idx + 1] : null;
+        return '<div class="p-4 space-y-3.5">' +
+          '<div class="flex items-start justify-between gap-2"><div>' +
+            '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white" style="background:' + meta.color + '">' + meta.short + ' · ' + meta.date + '</span>' +
+            '<span class="text-xs font-semibold text-slate-500 ml-1.5">' + escapeHtml(sp.category || '景點') + '</span>' +
+            '<h2 class="font-extrabold text-lg text-slate-900 mt-1.5">' + (sp.icon ? escapeHtml(sp.icon) + ' ' : '') + escapeHtml(sp.name) + '</h2>' +
+          '</div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
+          '<div class="grid grid-cols-3 gap-2">' +
+            '<a href="' + getGoogleMapsUrl(sp.name, sp.lat, sp.lng) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-brand text-white font-bold text-xs text-center">🧭 導航</a>' +
+            '<a href="' + getGoogleSearchUrl(sp.name) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs text-center">🖼️ 評論</a>' +
+            '<button onclick="openSpotPhotoModal(\'' + escapeJsStr(sp.id) + '\')" class="touch-btn rounded-xl bg-amber-100 text-amber-900 font-bold text-xs">📸 拍照/傳</button>' +
+          '</div>' +
+          (sp.photoFolderUrl ? '<a href="' + escapeHtml(sp.photoFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="block w-full py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold text-center">📂 瀏覽此景點的雲端照片資料夾</a>' : '') +
+          (next ? '<div id="detail-next-leg-box" class="space-y-1"><div class="text-xs font-extrabold text-slate-800 truncate">⏱️ 前往：' + escapeHtml(next.name) + '</div>' + renderTravelConnectorHtml(sp, next, idx, true) + '</div>' : '') +
+          '<div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">' +
+            '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">景點名稱</label><input type="text" value="' + escapeHtml(sp.name) + '" oninput="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'name\',this.value,true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold"></div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">天數</label><select onchange="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'day\',Number(this.value))" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold">' +
+                Object.keys(DAY_META).map(function(k) { var d = DAY_META[k]; return '<option value="' + d.day + '"' + (sp.day === d.day ? ' selected' : '') + '>' + d.short + ' ' + d.date + '</option>'; }).join('') +
+              '</select></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">狀態</label><select onchange="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'status\',this.value)" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold">' +
+                ['已確認','待確認','二選一'].map(function(st) { return '<option value="' + st + '"' + (sp.status === st ? ' selected' : '') + '>' + st + '</option>'; }).join('') +
+              '</select></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">景點類型</label><input type="text" list="spot-cat-list" value="' + escapeHtml(sp.category || '') + '" oninput="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'category\',this.value,true)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs">' +
+              '<datalist id="spot-cat-list">' + SPOT_CATEGORIES.map(function(c) { return '<option value="' + c + '">'; }).join('') + '</datalist></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">地圖圖示（Emoji/短字）</label><input type="text" maxlength="4" value="' + escapeHtml(sp.icon || '') + '" placeholder="留空顯示 ' + meta.short + '" oninput="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'icon\',this.value,true)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs"></div>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-1">' + SPOT_ICONS.slice(0, 14).map(function(em) {
+              return '<button onclick="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'icon\',\'' + em + '\')" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 text-base ' + (sp.icon === em ? 'icon-chip-active' : '') + '">' + em + '</button>';
+            }).join('') + '<button onclick="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'icon\',\'\')" class="px-2 h-8 rounded-lg border border-slate-200 bg-white text-[10px] font-bold text-slate-500">預設</button></div>' +
+            '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">時間／時段</label><input type="text" value="' + escapeHtml(sp.time || '') + '" oninput="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'time\',this.value,true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"></div>' +
+            '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">交通方式</label><input type="text" value="' + escapeHtml(sp.transit || '') + '" oninput="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'transit\',this.value,true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"></div>' +
+            '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">雲端照片資料夾連結（選填）</label><input type="url" value="' + escapeHtml(sp.photoFolderUrl || '') + '" placeholder="https://drive.google.com/…" onchange="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'photoFolderUrl\',this.value)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"></div>' +
+            '<div><label class="block text-[11px] font-bold text-slate-500 mb-1">備註與筆記（自動儲存同步）</label><textarea rows="3" oninput="updateSpotField(\'' + escapeJsStr(sp.id) + '\',\'notes\',this.value,true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">' + escapeHtml(sp.notes || '') + '</textarea></div>' +
+          '</div>' +
+          '<div class="pt-2 border-t border-slate-200 flex justify-between items-center">' +
+            '<span class="text-[11px] text-slate-400">座標: ' + sp.lat.toFixed(4) + ', ' + sp.lng.toFixed(4) + '</span>' +
+            '<button onclick="removeSpot(\'' + escapeJsStr(sp.id) + '\')" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑️ 移除景點</button>' +
+          '</div></div>';
+      }
+      if (type === 'food') {
+        var f = MICHELIN_FOOD.find(function(x) { return x.id === id; });
+        if (!f) return '';
+        return '<div class="p-4 space-y-3"><div class="flex justify-between items-start"><div><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">' + escapeHtml(f.badge) + '</span><h2 class="font-extrabold text-lg mt-1">' + escapeHtml(f.name) + '</h2></div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>' +
+          '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm space-y-1"><div><b>必點：</b>' + escapeHtml(f.dish) + '</div><div><b>交通：</b>' + escapeHtml(f.transit) + '</div></div>' +
+          '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="w-full touch-btn rounded-xl bg-amber-500 text-white font-extrabold text-sm">＋ 一鍵加入行程</button></div>';
+      }
+      if (type === 'transit') {
+        var st = TRANSIT_GUIDE.find(function(x) { return x.id === id; });
+        if (!st) return '';
+        return '<div class="p-4 space-y-3"><div class="flex justify-between items-start"><div><span class="px-2 py-0.5 rounded text-xs font-extrabold text-white" style="background:' + st.color + '">' + escapeHtml(st.code + ' · ' + st.line) + '</span><h2 class="font-extrabold text-lg mt-1">' + escapeHtml(st.name) + '</h2></div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>' +
+          '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm space-y-1.5"><div><b>周邊：</b>' + escapeHtml(st.spots) + '</div><div><b>美食：</b>' + escapeHtml(st.food) + '</div><div class="text-teal-700 bg-teal-50 p-2 rounded-lg">💡 ' + escapeHtml(st.tip) + '</div></div></div>';
+      }
+      return '';
+    }
+
+    // =========================================================================
+    // 9. SPOT MUTATIONS, UNIVERSAL SEARCH & ADD-BY-CLICK MODAL
+    // =========================================================================
+    function cycleSpotStatus(id) {
+      var sp = appState.spots.find(function(s) { return s.id === id; });
+      if (!sp) return;
+      var order = ['已確認', '待確認', '二選一'];
+      sp.status = order[(order.indexOf(sp.status) + 1) % order.length];
+      saveState(); renderAll(); showToast('狀態已改為「' + sp.status + '」');
+    }
+    function updateSpotField(id, field, val, soft) {
+      var sp = appState.spots.find(function(s) { return s.id === id; });
+      if (!sp) return;
+      sp[field] = val;
+      saveState(soft ? 800 : 150);
+      if (soft) { renderMapMarkers(); }
+      else { renderAll(); }
+    }
+    function moveSpot(id, dir) {
+      var idx = appState.spots.findIndex(function(s) { return s.id === id; });
+      if (idx < 0) return;
+      var day = appState.spots[idx].day, swap = -1;
+      for (var i = idx + dir; i >= 0 && i < appState.spots.length; i += dir) {
+        if (appState.spots[i].day === day) { swap = i; break; }
+      }
+      if (swap < 0) return;
+      var t = appState.spots[idx]; appState.spots[idx] = appState.spots[swap]; appState.spots[swap] = t;
+      saveState(); renderAll();
+    }
+    function removeSpot(id) {
+      appState.spots = appState.spots.filter(function(s) { return s.id !== id; });
+      closeDetailPanel(); saveState(); renderAll(); showToast('已移除景點');
+    }
+    function openAddFoodModal(foodId) {
+      var f = MICHELIN_FOOD.find(function(x) { return x.id === foodId; });
+      if (!f) return;
+      openModal('<h3 class="font-extrabold text-lg mb-2">🍜 加入美食至行程</h3><p class="text-xs text-slate-500 mb-3">' + escapeHtml(f.name) + '</p>' +
+        '<select id="add-food-day" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-3">' +
+        Object.keys(DAY_META).map(function(k) { var d = DAY_META[k]; return '<option value="' + d.day + '">' + d.short + ' ' + d.date + '</option>'; }).join('') + '</select>' +
+        '<div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
+        '<button onclick="confirmAddFood(\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">加入</button></div>');
+    }
+    function confirmAddFood(foodId) {
+      var f = MICHELIN_FOOD.find(function(x) { return x.id === foodId; });
+      var day = Number(document.getElementById('add-food-day').value);
+      appState.spots.push({ id: 'sp-' + Date.now(), day: day, name: f.name + '（' + f.badge + '）', lat: f.lat, lng: f.lng, time: '午餐 / 晚餐', status: '已確認', category: '必吃美食', icon: '🍜', transit: f.transit, notes: '必點：' + f.dish, nearbyFood: [], nearbySpots: [] });
+      closeModal(); saveState(); renderAll(); showToast('已加入 Day ' + day);
+    }
+    function toggleTodo(id) { var c = appState.checklist.find(function(x) { return x.id === id; }); if (c) { c.done = !c.done; saveState(); renderAll(); } }
+    function addTodoItem() {
+      var el = document.getElementById('new-todo-input');
+      if (!el || !el.value.trim()) return;
+      appState.checklist.push({ id: 'ck-' + Date.now(), text: el.value.trim(), done: false });
+      el.value = ''; saveState(); renderAll();
+    }
+    function deleteTodo(id) { appState.checklist = appState.checklist.filter(function(x) { return x.id !== id; }); saveState(); renderAll(); }
+
+    function handleUniversalSearch(rawQ) {
+      var q = (rawQ || '').trim();
+      if (!q) { showToast('請輸入地址、機場代碼（如 TPE/DMK）或經緯度'); return; }
+      var cm = q.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+      if (cm) { placeTempPinAndPrompt(parseFloat(cm[1]), parseFloat(cm[2]), '自訂座標', false); return; }
+
+      // Instant offline airport search
+      var ql = q.toLowerCase();
+      var apHits = AIRPORTS.filter(function(a) { return a.code.toLowerCase() === ql || a.name.toLowerCase().indexOf(ql) >= 0; });
+      if (apHits.length > 0 && (q.length <= 4 || /機場|桃機|素萬那普|廊曼|清邁|普吉|機場/i.test(q))) {
+        var ap = apHits[0];
+        placeTempPinAndPrompt(ap.lat, ap.lng, ap.name, false, '機場', '✈️');
+        return;
+      }
+      if (!navigator.onLine) { showToast('目前離線中，請改輸入機場代碼（如 TPE）或經緯度'); return; }
+      showToast('正在搜尋地點…');
+      fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=5&accept-language=zh-TW,en')
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (!res || !res.length) { showToast('找不到地點，可嘗試更精確的關鍵字'); return; }
+          openModal('<div class="flex justify-between items-center mb-2"><h3 class="font-extrabold text-base">🔍 搜尋結果</h3><button onclick="closeModal()" class="font-bold text-slate-400">✕</button></div>' +
+            '<div class="space-y-2">' + res.map(function(r) {
+              var nm = (r.display_name || '').split(',')[0];
+              return '<button onclick="closeModal();placeTempPinAndPrompt(' + Number(r.lat) + ',' + Number(r.lon) + ',\'' + escapeJsStr(nm) + '\',false)" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-teal-50"><div class="font-bold text-sm">' + escapeHtml(nm) + '</div><div class="text-xs text-slate-500 line-clamp-2">' + escapeHtml(r.display_name) + '</div></button>';
+            }).join('') + '</div>');
+        }).catch(function() { showToast('搜尋服務暫時無法連線'); });
+    }
+
+    var addDraftIcon = '';
+    function placeTempPinAndPrompt(lat, lng, defaultName, doReverseGeo, defaultCat, defaultIcon) {
+      addDraftIcon = defaultIcon || '';
+      if (map && typeof L !== 'undefined') {
+        if (tempPinMarker) map.removeLayer(tempPinMarker);
+        tempPinMarker = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="temp-pin-marker" style="width:36px;height:36px;">' + (addDraftIcon || '📌') + '</div>', iconSize: [36, 36], iconAnchor: [18, 18] }), zIndexOffset: 1000 }).addTo(map);
+        flyToCoords(lat, lng, Math.max(map.getZoom(), 13));
+      }
+      var curDay = uiState.dayFilter === 'all' ? 2 : Number(uiState.dayFilter);
+      openModal(
+        '<h3 class="font-extrabold text-lg text-slate-900 mb-1">📌 新增景點（可自訂類型與圖示）</h3>' +
+        '<p class="text-xs text-slate-500 mb-3">座標：' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '<span id="rev-geo-hint" class="ml-2 text-teal-700 font-bold"></span></p>' +
+        '<div class="space-y-2.5">' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">景點名稱</label><input id="custom-sp-name" type="text" value="' + escapeHtml(defaultName) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<div><label class="block text-xs font-bold text-slate-600 mb-1">天數</label><select id="custom-sp-day" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-bold">' +
+              Object.keys(DAY_META).map(function(k) { var d = DAY_META[k]; return '<option value="' + d.day + '"' + (d.day === curDay ? ' selected' : '') + '>' + d.short + ' ' + d.date + '</option>'; }).join('') +
+            '</select></div>' +
+            '<div><label class="block text-xs font-bold text-slate-600 mb-1">狀態</label><select id="custom-sp-status" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-bold"><option value="已確認">✓ 已確認</option><option value="待確認" selected>⏳ 待確認</option><option value="二選一">⚖️ 二選一</option></select></div>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<div><label class="block text-xs font-bold text-slate-600 mb-1">景點類型</label><input id="custom-sp-cat" type="text" list="add-cat-list" value="' + escapeHtml(defaultCat || '自訂景點') + '" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm"><datalist id="add-cat-list">' + SPOT_CATEGORIES.map(function(c) { return '<option value="' + c + '">'; }).join('') + '</datalist></div>' +
+            '<div><label class="block text-xs font-bold text-slate-600 mb-1">時間</label><input id="custom-sp-time" type="text" placeholder="如 14:30" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm"></div>' +
+          '</div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">地圖顯示圖示（可選 Emoji 或留空顯示 D#）</label>' +
+            '<input id="custom-sp-icon" type="text" maxlength="4" value="' + escapeHtml(addDraftIcon) + '" placeholder="留空顯示天數" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm mb-1.5">' +
+            '<div class="flex flex-wrap gap-1">' + SPOT_ICONS.slice(0, 16).map(function(em) {
+              return '<button type="button" onclick="document.getElementById(\'custom-sp-icon\').value=\'' + em + '\'" class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-teal-50 text-base">' + em + '</button>';
+            }).join('') + '<button type="button" onclick="document.getElementById(\'custom-sp-icon\').value=\'\'" class="px-2 h-8 rounded-lg border border-slate-200 text-[10px] font-bold">清除</button></div>' +
+          '</div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">備註</label><textarea id="custom-sp-notes" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea></div>' +
+          '<div class="flex gap-2 pt-1"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
+          '<button onclick="confirmAddCustomSpot(' + lat + ',' + lng + ')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">確認加入</button></div>' +
+        '</div>'
+      );
+      if (doReverseGeo && navigator.onLine) {
+        fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&accept-language=zh-TW,en')
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            var hint = document.getElementById('rev-geo-hint');
+            if (hint && d && d.name) {
+              hint.innerHTML = '建議：<button type="button" class="underline" onclick="document.getElementById(\'custom-sp-name\').value=\'' + escapeJsStr(d.name) + '\'">' + escapeHtml(d.name) + '</button>';
+            }
+          }).catch(function() {});
+      }
+    }
+
+    function confirmAddCustomSpot(lat, lng) {
+      var name = (document.getElementById('custom-sp-name').value || '').trim() || '自訂景點';
+      var day = Number(document.getElementById('custom-sp-day').value);
+      var status = document.getElementById('custom-sp-status').value;
+      var category = (document.getElementById('custom-sp-cat').value || '').trim() || '自訂景點';
+      var time = (document.getElementById('custom-sp-time').value || '').trim() || '自訂時段';
+      var icon = (document.getElementById('custom-sp-icon').value || '').trim();
+      var notes = (document.getElementById('custom-sp-notes').value || '').trim();
+      appState.spots.push({ id: 'sp-' + Date.now(), day: day, name: name, lat: lat, lng: lng, time: time, status: status, category: category, icon: icon, transit: '', notes: notes, nearbyFood: [], nearbySpots: [] });
+      if (tempPinMarker && map) { map.removeLayer(tempPinMarker); tempPinMarker = null; }
+      closeModal(); saveState(); renderAll(); showToast('已加入「' + name + '」至 Day ' + day);
+    }
+
+    // =========================================================================
+    // 10. GOOGLE DRIVE PHOTO BACKUP (SCHEME A - LOCAL CREDENTIALS + INDEXEDDB QUEUE)
+    // =========================================================================
+    var currentPhotoSpotId = null;
+    function getPhotoCfg() {
+      try { return JSON.parse(safeGet(PHOTO_CFG_KEY, '{}')) || {}; } catch (e) { return {}; }
+    }
+    function openPhotoSettingsModal() {
+      var cfg = getPhotoCfg();
+      openModal(
+        '<div class="flex justify-between items-center mb-3"><h3 class="font-extrabold text-lg">⚙️ Google 雲端照片設定</h3><button onclick="closeModal()" class="font-bold text-slate-400">✕</button></div>' +
+        '<p class="text-xs text-slate-500 mb-3">為確保資安，上傳網址與密碼<b>僅儲存於本機裝置</b>，不會隨分享連結或匯出的 HTML/ZIP 外流。</p>' +
+        '<div class="space-y-2.5 text-xs">' +
+          '<div><label class="block font-bold mb-1">Apps Script 網頁應用程式網址（/exec）</label><input id="photo-url-in" type="url" value="' + escapeHtml(cfg.url || '') + '" placeholder="https://script.google.com/macros/s/…/exec" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>' +
+          '<div><label class="block font-bold mb-1">上傳密碼（UPLOAD_TOKEN）</label><input id="photo-tok-in" type="password" value="' + escapeHtml(cfg.token || '') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>' +
+          '<div><label class="block font-bold mb-1">壓縮長邊（自動去除 EXIF 定位）</label><select id="photo-size-in" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold">' +
+            '<option value="1600"' + ((cfg.maxSize || 1600) === 1600 ? ' selected' : '') + '>1600 px（省空間推薦）</option>' +
+            '<option value="2048"' + (cfg.maxSize === 2048 ? ' selected' : '') + '>2048 px（高清）</option>' +
+            '<option value="2560"' + (cfg.maxSize === 2560 ? ' selected' : '') + '>2560 px（超清）</option>' +
+          '</select></div>' +
+          '<div class="flex gap-2 pt-2"><button onclick="savePhotoCfg()" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold">儲存設定</button>' +
+          '<button onclick="testPhotoCfg()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-white font-bold">測試連線</button></div>' +
+        '</div>'
+      );
+    }
+    function savePhotoCfg() {
+      var url = (document.getElementById('photo-url-in').value || '').trim();
+      var token = (document.getElementById('photo-tok-in').value || '').trim();
+      var maxSize = Number(document.getElementById('photo-size-in').value || 1600);
+      safeSet(PHOTO_CFG_KEY, JSON.stringify({ url: url, token: token, maxSize: maxSize }));
+      showToast('已儲存本機照片設定');
+    }
+    function testPhotoCfg() {
+      savePhotoCfg();
+      var cfg = getPhotoCfg();
+      if (!cfg.url || !cfg.token) { showToast('請先填寫網址與密碼'); return; }
+      showToast('測試連線中…');
+      fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ping', token: cfg.token }) })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (d && d.ok) showToast('連線成功！資料夾：' + (d.folderName || '已就緒'));
+          else showToast('連線失敗：' + ((d && d.error) || '未知錯誤'));
+        }).catch(function() { showToast('無法連線至 Apps Script 網址'); });
+    }
+    function openQuickPhotoModal() {
+      var firstId = appState.spots[0] ? appState.spots[0].id : '';
+      openSpotPhotoModal(firstId);
+    }
+    function openSpotPhotoModal(spotId) {
+      currentPhotoSpotId = spotId;
+      var cfg = getPhotoCfg();
+      var opts = appState.spots.map(function(s) {
+        return '<option value="' + escapeHtml(s.id) + '"' + (s.id === spotId ? ' selected' : '') + '>D' + s.day + ' · ' + escapeHtml(s.name) + '</option>';
+      }).join('');
+      openModal(
+        '<div class="flex justify-between items-center mb-3"><h3 class="font-extrabold text-lg">📸 景點拍照與雲端分類上傳</h3><button onclick="closeModal()" class="font-bold text-slate-400">✕</button></div>' +
+        '<div class="space-y-3 text-xs">' +
+          (!cfg.url || !cfg.token ? '<div class="bg-amber-50 border border-amber-300 text-amber-900 p-2.5 rounded-xl">尚未設定 Google Apps Script 網址與密碼。<button onclick="openPhotoSettingsModal()" class="underline font-bold ml-1">點此設定</button></div>' : '') +
+          '<div><label class="block font-bold mb-1">歸檔景點</label><select id="photo-spot-sel" onchange="currentPhotoSpotId=this.value" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold">' + opts + '</select></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<button onclick="document.getElementById(\'photo-camera-input\').click()" class="touch-btn rounded-xl bg-amber-500 text-white font-bold text-sm">📷 立即拍照</button>' +
+            '<button onclick="document.getElementById(\'photo-gallery-input\').click()" class="touch-btn rounded-xl bg-brand text-white font-bold text-sm">🖼️ 選取相簿</button>' +
+          '</div>' +
+          '<div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl">上傳前會自動壓縮並去除 EXIF GPS 定位；若想省行動數據，建議回飯店連 Wi-Fi 再選取批次上傳。</div>' +
+          '<button onclick="openPhotoSettingsModal()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">⚙️ 管理上傳網址／密碼</button>' +
+        '</div>'
+      );
+    }
+    function handlePhotoFilesSelected(ev) {
+      var files = ev.target.files;
+      if (!files || !files.length) return;
+      var cfg = getPhotoCfg();
+      if (!cfg.url || !cfg.token) { showToast('請先設定 Apps Script 網址與密碼'); openPhotoSettingsModal(); ev.target.value = ''; return; }
+      var sp = appState.spots.find(function(s) { return s.id === currentPhotoSpotId; });
+      if (!sp) { ev.target.value = ''; return; }
+      var list = Array.prototype.slice.call(files);
+      ev.target.value = '';
+      showToast('正在壓縮並上傳 ' + list.length + ' 張照片…');
+      var okCount = 0;
+      var chain = Promise.resolve();
+      list.forEach(function(file) {
+        chain = chain.then(function() { return compressAndUploadPhoto(file, sp, cfg); }).then(function(res) {
+          if (res && res.ok) {
+            okCount++;
+            if (res.folderUrl && !sp.photoFolderUrl) {
+              sp.photoFolderUrl = res.folderUrl;
+              saveState(100);
+            }
+          }
+        });
+      });
+      chain.then(function() {
+        renderAll();
+        showToast('上傳完成：成功 ' + okCount + ' / ' + list.length + ' 張');
+      });
+    }
+    function compressAndUploadPhoto(file, spot, cfg) {
+      return new Promise(function(resolve) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var img = new Image();
+          img.onload = function() {
+            var maxSide = cfg.maxSize || 1600;
+            var w = img.width, h = img.height;
+            if (Math.max(w, h) > maxSide) {
+              var scale = maxSide / Math.max(w, h);
+              w = Math.round(w * scale); h = Math.round(h * scale);
+            }
+            var cvs = document.createElement('canvas');
+            cvs.width = w; cvs.height = h;
+            cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+            var dataUrl = cvs.toDataURL('image/jpeg', 0.85);
+            var b64 = dataUrl.split(',')[1];
+            var meta = DAY_META[spot.day] || DAY_META[1];
+            fetch(cfg.url, {
+              method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ token: cfg.token, day: spot.day, dayTitle: meta.title, spotName: spot.name, mimeType: 'image/jpeg', dataBase64: b64 })
+            }).then(function(r) { return r.json(); }).then(resolve).catch(function() { resolve({ ok: false }); });
+          };
+          img.onerror = function() { resolve({ ok: false }); };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 11. EXPORT ONLINE / OFFLINE HTML, JSON & RESET
+    // =========================================================================
+    function openDownloadOnlineModal() {
+      var cfg = getFirebaseConfig();
+      openModal(
+        '<div class="flex justify-between items-center mb-3"><h3 class="font-extrabold text-lg">🌐 下載此版線上版 HTML</h3><button onclick="closeModal()" class="font-bold text-slate-400">✕</button></div>' +
+        '<div class="space-y-2.5 text-xs">' +
+          '<label class="flex items-center gap-2"><input id="dl-as-index" type="checkbox" class="accent-teal-600"><span>檔名設為 <b>index.html</b>（方便上傳 GitHub Pages）</span></label>' +
+          '<label class="flex items-center gap-2"><input id="dl-embed-room" type="checkbox" checked class="accent-teal-600"><span>寫入目前房間代碼（<b>' + escapeHtml(uiState.roomId) + '</b>）</span></label>' +
+          (cfg ? '<label class="flex items-center gap-2"><input id="dl-embed-fb" type="checkbox" class="accent-teal-600"><span>內嵌 Firebase 雲端設定（旅伴免貼 JSON）</span></label>' : '') +
+          '<label class="flex items-center gap-2"><input id="dl-embed-state" type="checkbox" class="accent-teal-600"><span>將目前行程與待辦寫入為初始預設值</span></label>' +
+          '<div class="grid grid-cols-1 gap-2 pt-2">' +
+            '<button onclick="executeDownloadOnlineHtml()" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-bold text-sm">🌐 立即下載線上版 HTML</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+    function buildCleanHtmlString(embedState, embedRoom, embedFb) {
+      var scripts = [];
+      if (embedState) {
+        var sj = JSON.stringify(appState).replace(/<\/script/gi, '<\\/script');
+        scripts.push('<script>window.__INITIAL_EMBEDDED_STATE__ = ' + sj + ';</scr' + 'ipt>');
+      }
+      if (embedRoom) scripts.push('<script>window.__INITIAL_ROOM_ID__ = ' + JSON.stringify(uiState.roomId) + ';</scr' + 'ipt>');
+      if (embedFb) {
+        var cfg = getFirebaseConfig();
+        if (cfg) scripts.push('<script>window.__INITIAL_FIREBASE_CONFIG__ = ' + JSON.stringify(cfg).replace(/<\/script/gi, '<\\/script') + ';</scr' + 'ipt>');
+      }
+      var cloned = document.documentElement.cloneNode(true);
+      var m = cloned.querySelector('#map'); if (m) m.innerHTML = '';
+      var h = '<!DOCTYPE html>\n' + cloned.outerHTML;
+      if (scripts.length) h = h.replace('</head>', function() { return scripts.join('\n') + '\n</head>'; });
+      return h;
+    }
+    function executeDownloadOnlineHtml() {
+      var asIdx = document.getElementById('dl-as-index').checked;
+      var embRoom = document.getElementById('dl-embed-room').checked;
+      var embFbEl = document.getElementById('dl-embed-fb');
+      var embFb = embFbEl ? embFbEl.checked : false;
+      var embState = document.getElementById('dl-embed-state').checked;
+      var html = buildCleanHtmlString(embState, embRoom, embFb);
+      var fn = asIdx ? 'index.html' : ('曼谷北碧7日行程地圖_線上版_' + new Date().toISOString().slice(0, 10) + '.html');
+      triggerBlobDownload(html, 'text/html;charset=utf-8', fn);
+      closeModal(); showToast('已下載 ' + fn);
+    }
+    function downloadOfflineHtml() {
+      var html = buildCleanHtmlString(true, true, false);
+      triggerBlobDownload(html, 'text/html;charset=utf-8', '曼谷北碧7日行程地圖_離線版_' + new Date().toISOString().slice(0, 10) + '.html');
+      showToast('已下載最新離線 HTML！');
+    }
+    function exportJson() {
+      triggerBlobDownload(JSON.stringify(appState, null, 2), 'application/json', 'bkk_kanchanaburi_backup_' + new Date().toISOString().slice(0, 10) + '.json');
+      showToast('已匯出 JSON');
+    }
+    function triggerBlobDownload(content, mime, filename) {
+      var blob = new Blob([content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
+    }
+    function handleJsonImport(ev) {
+      var file = ev.target.files[0]; if (!file) return;
+      var r = new FileReader();
+      r.onload = function(e) {
+        try {
+          var p = JSON.parse(e.target.result);
+          if (p && Array.isArray(p.spots) && Array.isArray(p.checklist)) { appState = p; saveState(); renderAll(); showToast('成功匯入 JSON！'); }
+          else showToast('JSON 格式不正確');
+        } catch (err) { showToast('讀取失敗'); }
+      };
+      r.readAsText(file); ev.target.value = '';
+    }
+    function confirmResetTrip() {
+      openModal('<h3 class="font-extrabold text-lg text-rose-600 mb-2">⚠️ 重置為原始預設行程</h3><p class="text-sm text-slate-600 mb-4">確定清除所有修改恢復預設 26 景點與 11 待辦嗎？</p><div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold">取消</button><button onclick="executeResetTrip()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold">確認重置</button></div>');
+    }
+    function executeResetTrip() {
+      appState = { spots: JSON.parse(JSON.stringify(DEFAULT_SPOTS)), checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)), updatedAt: Date.now() };
+      travelState.departTimes = {}; saveTravelPrefs(); clearRouteHighlight(); closeModal(); closeDetailPanel(); saveState(); renderAll(); showToast('已重置預設行程');
+    }
+
+    // =========================================================================
+    // 12. PWA INSTALL & SERVICE WORKER
+    // =========================================================================
+    var deferredPrompt = null, swReg = null;
+    function renderPwaBanner() {
+      var slot = document.getElementById('pwa-banner-slot'); if (!slot) return;
+      if (isStandalone() || safeSessGet('pwa_dismissed') === '1') { slot.innerHTML = ''; return; }
+      if (deferredPrompt) {
+        slot.innerHTML = '<div class="bg-teal-700 text-white px-3.5 py-2 flex justify-between items-center text-xs font-bold"><span>📲 安裝至主畫面，享全螢幕 App 體驗</span><div class="flex gap-1.5"><button onclick="triggerPwaInstall()" class="bg-white text-teal-800 px-2.5 py-1 rounded-lg font-extrabold">安裝</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
+      } else if (isIosSafari() && uiState.mode === 'mobile') {
+        slot.innerHTML = '<div class="bg-slate-800 text-white px-3.5 py-2 flex justify-between items-center text-xs"><span>📱 iPhone/iPad 可加入主畫面變身 App</span><div class="flex gap-1.5"><button onclick="showIosInstallGuide()" class="bg-teal-500 text-white px-2.5 py-1 rounded-lg font-bold">教學</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
+      } else { slot.innerHTML = ''; }
+    }
+    function dismissPwaBanner() { safeSessSet('pwa_dismissed', '1'); renderPwaBanner(); }
+    function triggerPwaInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function() { deferredPrompt = null; renderPwaBanner(); });
+        return;
+      }
+      if (isIosSafari()) showIosInstallGuide();
+      else openModal('<h3 class="font-extrabold text-base mb-2">📲 安裝應用程式</h3><p class="text-sm text-slate-600">請以 <b>HTTPS</b> 網址開啟，Android Chrome 點右上角 ⋮ →「安裝應用程式」；iPhone/iPad 用 <b>Safari</b> 點「分享」→「加入主畫面」。</p><button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-brand text-white font-bold">我知道了</button>');
+    }
+    function showIosInstallGuide() {
+      openModal('<h3 class="font-extrabold text-lg mb-3">🍎 iOS Safari 安裝教學</h3><ol class="list-decimal pl-5 space-y-2 text-sm text-slate-700"><li>務必使用 <b>Safari</b> 開啟網址（LINE / Chrome 不支援）。</li><li>點底部 <b>「分享」圖示</b>（方塊＋向上箭頭）。</li><li>滑動選擇 <b>「加入主畫面」</b> → 按 <b>「新增」</b>。</li></ol><button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-brand text-white font-bold">完成</button>');
+    }
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      var ok = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!ok || /scf\.usercontent\.goog/.test(location.hostname)) return;
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function(reg) { swReg = reg; }).catch(function() {});
+      });
+    }
+    function requestCacheStats() {
+      var el = document.getElementById('sw-cache-stats');
+      if (!el || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+      var mc = new MessageChannel();
+      mc.port1.onmessage = function(e) { if (e.data) el.textContent = '已快取：' + e.data.tiles + ' 張圖磚 / ' + e.data.cdn + ' 筆套件 / ' + e.data.app + ' 筆主檔'; };
+      navigator.serviceWorker.controller.postMessage({ type: 'GET_CACHE_STATS' }, [mc.port2]);
+    }
+    function clearTileCache() {
+      safeDel(OSRM_CACHE_KEY); osrmCache = {};
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        var mc = new MessageChannel();
+        mc.port1.onmessage = function() { showToast('已清除地圖圖磚與路徑快取'); requestCacheStats(); };
+        navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_TILE_CACHE' }, [mc.port2]);
+      } else showToast('已清除路徑快取');
+    }
+
+    // =========================================================================
+    // 13. MODAL, CLIPBOARD, TOAST & BOOTSTRAP
+    // =========================================================================
+    function copyText(t, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function() { showToast(msg || '已複製'); }); return; }
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg || '已複製'); } catch (e) {} ta.remove();
+    }
+    function openModal(html) { document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-backdrop').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+    function showToast(msg) {
+      var c = document.getElementById('toast-container'); if (!c) return;
+      var el = document.createElement('div');
+      el.className = 'bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-slate-700 text-center';
+      el.textContent = msg; c.appendChild(el);
+      setTimeout(function() { el.style.opacity = '0'; setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 300); }, 2300);
+    }
+    function renderAll() {
+      renderHeader(); renderLegend(); renderMapMarkers();
+      if (uiState.mode === 'pc') { if (uiState.pcView === 'kanban') renderKanbanView(); else renderPcSidebar(); }
+      else if (uiState.mobileTab !== 'map') renderMobilePage();
+      if (uiState.selectedItem) {
+        var html = buildDetailHtml(uiState.selectedItem.type, uiState.selectedItem.id);
+        var tgt = document.getElementById(uiState.mode === 'pc' ? 'pc-right-panel-content' : 'mobile-bottom-sheet-content');
+        if (tgt) tgt.innerHTML = html;
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); deferredPrompt = e; renderPwaBanner(); });
+    window.addEventListener('appinstalled', function() { deferredPrompt = null; renderPwaBanner(); showToast('已安裝至手機主畫面！'); });
+    window.addEventListener('online', function() { uiState.isOnline = true; renderHeader(); if (uiState.pendingSync && fbDb && fbUser) pushToCloud(false); showToast('網路已恢復'); });
+    window.addEventListener('offline', function() { uiState.isOnline = false; renderHeader(); showToast('目前離線，已改用快取與估算'); });
+    window.addEventListener('resize', function() { if (map) setTimeout(function() { map.invalidateSize(); }, 100); });
+
+    function boot() {
+      loadInitialState();
+      applyModeLayout();
+      renderPwaBanner();
+      initMap();
+      setTimeout(function() { if (!map) initMap(); }, 700);
+      initFirebase();
+      registerServiceWorker();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  </script>
+</body>
+</html>
