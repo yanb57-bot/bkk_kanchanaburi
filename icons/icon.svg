@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#11384c"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="43%" r="36%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="256" cy="220" r="185" fill="url(#halo)"/>
+  <!-- Compass ring -->
+  <circle cx="256" cy="256" r="182" fill="none" stroke="#ccfbf1" stroke-opacity="0.28" stroke-width="4"/>
+  <g stroke="#ccfbf1" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round">
+    <line x1="256" y1="62" x2="256" y2="86"/>
+    <line x1="256" y1="426" x2="256" y2="450"/>
+    <line x1="62" y1="256" x2="86" y2="256"/>
+    <line x1="426" y1="256" x2="450" y2="256"/>
+  </g>
+  <!-- Golden Chedi -->
+  <g>
+    <polygon points="256,96 266,168 246,168" fill="#fcd34d"/>
+    <circle cx="256" cy="94" r="9" fill="#fef3c7"/>
+    <rect x="240" y="168" width="32" height="9" rx="4" fill="url(#gold)"/>
+    <rect x="236" y="179" width="40" height="9" rx="4" fill="url(#gold)"/>
+    <rect x="231" y="190" width="50" height="9" rx="4" fill="url(#gold)"/>
+    <rect x="226" y="201" width="60" height="9" rx="4" fill="url(#gold)"/>
+    <polygon points="227,210 285,210 308,248 326,282 186,282 204,248" fill="url(#gold)"/>
+    <polygon points="175,282 337,282 346,298 166,298" fill="#fcd34d"/>
+    <polygon points="154,298 358,298 368,316 144,316" fill="#f59e0b"/>
+    <rect x="242" y="266" width="28" height="32" rx="10" fill="#0f172a" fill-opacity="0.82"/>
+  </g>
+  <!-- River Kwai Bridge Arch Truss -->
+  <g fill="none" stroke="#f8fafc" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="108" y1="350" x2="404" y2="350" stroke-width="9"/>
+    <path d="M 134,350 Q 195,295 256,350 Q 317,295 378,350" stroke-width="7.5"/>
+    <g stroke-width="4">
+      <line x1="166" y1="330" x2="166" y2="350"/>
+      <line x1="195" y1="322" x2="195" y2="350"/>
+      <line x1="224" y1="330" x2="224" y2="350"/>
+      <line x1="288" y1="330" x2="288" y2="350"/>
+      <line x1="317" y1="322" x2="317" y2="350"/>
+      <line x1="346" y1="330" x2="346" y2="350"/>
+    </g>
+    <line x1="134" y1="350" x2="134" y2="375" stroke="#cbd5e1" stroke-width="6"/>
+    <line x1="256" y1="350" x2="256" y2="375" stroke="#cbd5e1" stroke-width="6"/>
+    <line x1="378" y1="350" x2="378" y2="375" stroke="#cbd5e1" stroke-width="6"/>
+  </g>
+  <!-- River Waves -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 90,378 Q 145,360 200,378 T 310,378 T 422,378" stroke="#2dd4bf" stroke-width="14"/>
+    <path d="M 98,402 Q 153,384 208,402 T 318,402 T 414,402" stroke="#99f6e4" stroke-width="12" stroke-opacity="0.9"/>
+    <path d="M 110,425 Q 165,409 220,425 T 330,425 T 402,425" stroke="#14b8a6" stroke-width="10" stroke-opacity="0.85"/>
+  </g>
+  <!-- Travel Pin Accent -->
+  <g transform="translate(370,152)">
+    <polygon points="-13,12 13,12 0,34" fill="#f43f5e"/>
+    <circle cx="0" cy="0" r="20" fill="#f43f5e" stroke="#ffffff" stroke-width="6"/>
+    <circle cx="0" cy="0" r="7" fill="#ffffff"/>
+  </g>
+</svg>
