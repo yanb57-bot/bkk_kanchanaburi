@@ -1015,14 +1015,20 @@
 
     var initTab = getParam('tab');
     var initSub = getParam('sub');
+    var incomingShare = {
+      title: (getParam('share_title') || '').trim(),
+      text: (getParam('share_text') || '').trim(),
+      url: (getParam('share_url') || '').trim()
+    };
+    var hasIncomingShare = !!(incomingShare.title || incomingShare.text || incomingShare.url);
     var validExploreSub = ['food', 'mall', 'market', 'attraction', 'snack', 'transit'];
     var uiState = {
       mode: safeGet(MODE_KEY, window.innerWidth < 768 ? 'mobile' : 'pc'),
       pcView: 'map',
-      pcTab: initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : ((initTab === 'todo' || initTab === 'settings') ? 'checklist' : 'itinerary'),
-      mobileTab: ['itinerary', 'map', 'explore', 'todo', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary',
+      pcTab: hasIncomingShare ? 'checklist' : (initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : ((initTab === 'todo' || initTab === 'settings') ? 'checklist' : 'itinerary')),
+      mobileTab: hasIncomingShare ? 'todo' : (['itinerary', 'map', 'explore', 'todo', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary'),
       exploreSubTab: validExploreSub.indexOf(initSub) >= 0 ? initSub : 'food',
-      todoSubTab: 'todos',
+      todoSubTab: hasIncomingShare ? 'ideas' : 'todos',
       ideaFilter: 'all',
       shopFilter: 'all',
       packFilter: 'all',
@@ -2627,6 +2633,20 @@
         }).join('') + '</div>'
       ) : '';
 
+      var draftLinkYtId = extractYouTubeId(ideaDraft.link || '');
+      var draftLinkPreview = ideaDraft.link ? (
+        draftLinkYtId
+          ? '<div class="flex items-center gap-2.5 bg-rose-50 border border-rose-200 rounded-xl p-2">' +
+              '<img src="https://i.ytimg.com/vi/' + escapeHtml(draftLinkYtId) + '/mqdefault.jpg" alt="YouTube" class="w-20 h-12 rounded-lg object-cover shrink-0 bg-slate-900">' +
+              '<div class="min-w-0 flex-1"><div class="text-[11px] font-extrabold text-rose-700">▶️ 已帶入 YouTube 影片連結</div><div class="text-[10px] text-rose-600 truncate">' + escapeHtml(ideaDraft.link) + '</div></div>' +
+              '<button type="button" onclick="ideaDraft.link=\'\';renderAll();" class="text-rose-500 font-bold text-xs px-1.5">✕</button>' +
+            '</div>'
+          : '<div class="flex items-center justify-between gap-2 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 text-[11px] text-sky-800">' +
+              '<span class="truncate">🔗 已帶入連結：' + escapeHtml(ideaDraft.link) + '</span>' +
+              '<button type="button" onclick="ideaDraft.link=\'\';renderAll();" class="text-sky-600 font-bold shrink-0">✕</button>' +
+            '</div>'
+      ) : '';
+
       var composer = '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm mb-3 space-y-2.5">' +
         '<div class="flex items-center justify-between gap-2">' +
           '<div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">' +
@@ -2636,7 +2656,11 @@
           '<button onclick="openNicknameModal()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✏️ 改暱稱</button>' +
         '</div>' +
         '<textarea id="idea-text-in" rows="3" oninput="ideaDraft.text=this.value" placeholder="丟進想法、想去的餐廳／景點、投票討論，或直接貼上網頁／YouTube 連結…" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs outline-none focus:border-indigo-500">' + escapeHtml(ideaDraft.text) + '</textarea>' +
-        '<input id="idea-link-in" type="url" value="' + escapeHtml(ideaDraft.link) + '" oninput="ideaDraft.link=this.value" placeholder="🔗 選填：貼上網頁或 YouTube 連結（https://…）" class="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500 focus:bg-white">' +
+        '<div class="flex gap-1.5">' +
+          '<input id="idea-link-in" type="url" value="' + escapeHtml(ideaDraft.link) + '" oninput="ideaDraft.link=this.value" placeholder="🔗 貼上網頁或 YouTube 連結（https://…）" class="flex-1 min-w-0 border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500 focus:bg-white">' +
+          '<button type="button" onclick="pasteIdeaLinkFromClipboard()" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold shrink-0">📋 貼上</button>' +
+        '</div>' +
+        draftLinkPreview +
         draftAttHtml +
         '<div class="flex items-center justify-between gap-1.5 flex-wrap pt-1">' +
           '<div class="flex items-center gap-1 flex-wrap">' +
@@ -2647,6 +2671,13 @@
           '</div>' +
           '<button type="button" onclick="publishIdeaPost()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">🚀 發布</button>' +
         '</div>' +
+        '<details class="text-[11px] text-slate-500 pt-0.5">' +
+          '<summary class="cursor-pointer font-bold text-slate-600">📲 從 YouTube／網頁直接分享進來的方法</summary>' +
+          '<div class="mt-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1 leading-relaxed">' +
+            '<div><b>Android：</b>在 YouTube 或 Chrome 點「分享」→ 直接選 <b>「曼谷北碧7日」</b>，就會自動跳到此頁帶入連結！（若尚未出現，請重新安裝一次桌面 App 即可註冊系統分享選單）</div>' +
+            '<div><b>iPhone / iPad：</b>在 YouTube 或 Safari 點「分享 → 複製連結」，回這裡按 <b>「📋 貼上」</b> 一鍵帶入；也可用內建「捷徑」建立「開啟 URL：<code>' + escapeHtml(window.location.origin + window.location.pathname) + '?share_url=[捷徑輸入]</code>」並勾選顯示於分享表單。</div>' +
+          '</div>' +
+        '</details>' +
       '</div>';
 
       var filters = [
@@ -3996,8 +4027,78 @@
     window.addEventListener('offline', function() { uiState.isOnline = false; renderHeader(); showToast('目前離線，已改用快取與估算'); });
     window.addEventListener('resize', function() { if (map) setTimeout(function() { map.invalidateSize(); }, 100); });
 
+    function pasteIdeaLinkFromClipboard() {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        showToast('請長按上方連結欄直接貼上');
+        var el = document.getElementById('idea-link-in');
+        if (el) el.focus();
+        return;
+      }
+      navigator.clipboard.readText().then(function(clip) {
+        var raw = (clip || '').trim();
+        if (!raw) { showToast('剪貼簿目前是空的'); return; }
+        var found = extractUrlsFromText(raw);
+        if (found.length > 0) {
+          ideaDraft.link = found[0];
+          var rest = raw.replace(found[0], '').trim();
+          if (rest && !ideaDraft.text) ideaDraft.text = rest;
+          renderAll();
+          showToast(extractYouTubeId(found[0]) ? '▶️ 已貼上 YouTube 影片連結！' : '🔗 已貼上網頁連結！');
+        } else if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(raw)) {
+          ideaDraft.link = 'https://' + raw;
+          renderAll();
+          showToast('🔗 已貼上網頁連結！');
+        } else {
+          ideaDraft.text = (ideaDraft.text ? ideaDraft.text + '\n' : '') + raw;
+          renderAll();
+          showToast('📋 已貼上剪貼簿文字');
+        }
+      }).catch(function() {
+        showToast('請長按上方連結欄點「貼上」');
+        var el = document.getElementById('idea-link-in');
+        if (el) el.focus();
+      });
+    }
+
+    function applyIncomingShareIfAny() {
+      if (!hasIncomingShare) return;
+      var urls = [];
+      var seen = {};
+      function pushUrl(u) {
+        var c = (u || '').trim();
+        if (!c) return;
+        if (!/^https?:\/\//i.test(c) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(c)) c = 'https://' + c;
+        if (/^https?:\/\//i.test(c) && !seen[c]) { seen[c] = true; urls.push(c); }
+      }
+      if (incomingShare.url) {
+        var uInUrl = extractUrlsFromText(incomingShare.url);
+        if (uInUrl.length) uInUrl.forEach(pushUrl);
+        else pushUrl(incomingShare.url);
+      }
+      if (incomingShare.text) extractUrlsFromText(incomingShare.text).forEach(pushUrl);
+
+      if (urls.length) ideaDraft.link = urls[0];
+      var cleanText = incomingShare.text || '';
+      urls.forEach(function(u) { cleanText = cleanText.split(u).join('').trim(); });
+      var parts = [];
+      if (incomingShare.title && cleanText.indexOf(incomingShare.title) < 0) parts.push(incomingShare.title);
+      if (cleanText) parts.push(cleanText);
+      if (urls.length > 1) parts.push(urls.slice(1).join('\n'));
+      ideaDraft.text = parts.join('\n').trim();
+
+      try {
+        if (window.history && window.history.replaceState && typeof URLSearchParams !== 'undefined') {
+          var sp = new URLSearchParams(window.location.search);
+          sp.delete('share_title'); sp.delete('share_text'); sp.delete('share_url');
+          var qs = sp.toString();
+          window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
+        }
+      } catch (e) {}
+    }
+
     function boot() {
       loadInitialState();
+      applyIncomingShareIfAny();
       applyModeLayout();
       renderPwaBanner();
       initMap();
@@ -4005,6 +4106,7 @@
       initFirebase();
       registerServiceWorker();
       if (photoCfgJustImported) setTimeout(function() { showToast('📸 已自動套用照片雲端上傳設定！'); }, 450);
+      if (hasIncomingShare) setTimeout(function() { showToast('🔗 已帶入分享內容，確認後點「🚀 發布」即可傳給旅伴！'); }, 500);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
