@@ -929,6 +929,7 @@
 
     var pRoom = getParam('room');
     var pCfg = getParam('cfg');
+    var photoCfgJustImported = false;
     if (pRoom) safeSet(ROOM_KEY, pRoom.trim());
     if (pCfg) {
       try {
@@ -938,6 +939,24 @@
         }
       } catch (e) {}
     }
+    try {
+      var hashStr = window.location.hash || '';
+      var pm = hashStr.match(/photo=([^&]+)/);
+      if (pm && pm[1]) {
+        var decodedPhoto = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(pm[1])))));
+        if (decodedPhoto && typeof decodedPhoto.url === 'string' && /^https:\/\//i.test(decodedPhoto.url.trim()) && decodedPhoto.token) {
+          safeSet(PHOTO_CFG_KEY, JSON.stringify({
+            url: decodedPhoto.url.trim(),
+            token: String(decodedPhoto.token).trim(),
+            maxSize: Number(decodedPhoto.maxSize || 1600)
+          }));
+          photoCfgJustImported = true;
+        }
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+    } catch (e) {}
 
     function isStandalone() {
       return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -2703,28 +2722,73 @@
     }
     function openPhotoSettingsModal() {
       var cfg = getPhotoCfg();
+      var hasCfg = !!(cfg.url && cfg.token);
       openModal(
         '<div class="flex justify-between items-center mb-3"><h3 class="font-extrabold text-lg">⚙️ Google 雲端照片設定</h3><button onclick="closeModal()" class="font-bold text-slate-400">✕</button></div>' +
-        '<p class="text-xs text-slate-500 mb-3">為確保資安，上傳網址與密碼<b>僅儲存於本機裝置</b>，不會隨分享連結或匯出的 HTML/ZIP 外流。</p>' +
+        '<p class="text-xs text-slate-500 mb-3">為確保資安，上傳網址與密碼<b>僅儲存於本機裝置</b>，不會公開寫入 GitHub。設定完成後可用下方「旅伴一鍵設定連結」私訊分享給旅伴，對方點開即可自動套用。</p>' +
         '<div class="space-y-2.5 text-xs">' +
-          '<div><label class="block font-bold mb-1">Apps Script 網頁應用程式網址（/exec）</label><input id="photo-url-in" type="url" value="' + escapeHtml(cfg.url || '') + '" placeholder="https://script.google.com/macros/s/…/exec" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>' +
-          '<div><label class="block font-bold mb-1">上傳密碼（UPLOAD_TOKEN）</label><input id="photo-tok-in" type="password" value="' + escapeHtml(cfg.token || '') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>' +
+          '<div><label class="block font-bold mb-1">Apps Script 網頁應用程式網址（結尾為 /exec）</label><input id="photo-url-in" type="url" value="' + escapeHtml(cfg.url || '') + '" placeholder="https://script.google.com/macros/s/…/exec" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>' +
+          '<div><label class="block font-bold mb-1">上傳密碼（UPLOAD_TOKEN）</label>' +
+            '<div class="flex gap-1.5">' +
+              '<input id="photo-tok-in" type="password" value="' + escapeHtml(cfg.token || '') + '" placeholder="與 Apps Script 指令碼屬性相同" class="flex-1 border border-slate-300 rounded-xl px-3 py-2">' +
+              '<button type="button" onclick="togglePhotoTokenVis()" id="photo-tok-eye" class="px-3 rounded-xl bg-slate-100 border border-slate-200 font-bold text-slate-700">👁️</button>' +
+            '</div>' +
+          '</div>' +
           '<div><label class="block font-bold mb-1">壓縮長邊（自動去除 EXIF 定位）</label><select id="photo-size-in" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold">' +
             '<option value="1600"' + ((cfg.maxSize || 1600) === 1600 ? ' selected' : '') + '>1600 px（省空間推薦）</option>' +
             '<option value="2048"' + (cfg.maxSize === 2048 ? ' selected' : '') + '>2048 px（高清）</option>' +
             '<option value="2560"' + (cfg.maxSize === 2560 ? ' selected' : '') + '>2560 px（超清）</option>' +
           '</select></div>' +
-          '<div class="flex gap-2 pt-2"><button onclick="savePhotoCfg()" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold">儲存設定</button>' +
+          '<div class="flex gap-2 pt-1"><button onclick="savePhotoCfg(true)" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold">儲存設定</button>' +
           '<button onclick="testPhotoCfg()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-white font-bold">測試連線</button></div>' +
+          (hasCfg ?
+            '<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-1.5">' +
+              '<div class="font-bold text-teal-900">👥 分享給旅伴（免手動輸入網址與密碼）</div>' +
+              '<div class="text-[11px] text-teal-800">旅伴點開你私訊的連結會自動帶入房間、雲端同步與照片上傳設定，並立即從網址列清除密碼（請勿公開張貼）。</div>' +
+              '<button onclick="copyPhotoShareLink()" class="w-full py-2 rounded-xl bg-teal-600 text-white font-bold">🔗 複製旅伴一鍵設定連結</button>' +
+            '</div>' : '') +
+          '<details class="border border-slate-200 rounded-xl p-3 bg-slate-50"' + (!hasCfg ? ' open' : '') + '>' +
+            '<summary class="font-bold text-slate-700 cursor-pointer">📖 第一次設定教學（只要一人設好即可，約 3 分鐘）</summary>' +
+            '<ol class="list-decimal pl-4 mt-2 space-y-1.5 text-[11px] text-slate-600 leading-relaxed">' +
+              '<li>在 <b>Google 雲端硬碟</b>新建資料夾（例如「曼谷北碧照片」），若要讓旅伴也能瀏覽相簿，將共用設為「知道連結的使用者可檢視」，並複製資料夾網址 <code>/folders/</code> 後面的 ID。</li>' +
+              '<li>前往 <a href="https://script.google.com/" target="_blank" rel="noopener noreferrer" class="text-brand underline font-bold">script.google.com</a> 建立新專案，貼上 <a href="./photo_uploader.gs" target="_blank" rel="noopener noreferrer" class="text-brand underline font-bold">photo_uploader.gs</a> 程式碼並儲存。</li>' +
+              '<li>點左側「專案設定」→ 最下方「指令碼屬性」，新增 <code>ROOT_FOLDER_ID</code>（資料夾 ID）與 <code>UPLOAD_TOKEN</code>（自訂上傳密碼）。</li>' +
+              '<li>點右上「部署 → 新增部署作業 → 網頁應用程式」（執行身分：<b>我</b>；誰可以存取：<b>所有人</b>），完成授權後複製結尾為 <code>/exec</code> 的網址貼回上方即可！</li>' +
+            '</ol>' +
+          '</details>' +
         '</div>'
       );
     }
-    function savePhotoCfg() {
+    function togglePhotoTokenVis() {
+      var el = document.getElementById('photo-tok-in');
+      var btn = document.getElementById('photo-tok-eye');
+      if (!el) return;
+      el.type = (el.type === 'password') ? 'text' : 'password';
+      if (btn) btn.textContent = (el.type === 'password') ? '👁️' : '🙈';
+    }
+    function copyPhotoShareLink() {
+      var cfg = getPhotoCfg();
+      if (!cfg.url || !cfg.token) { showToast('請先儲存網址與密碼'); return; }
+      var fbCfg = getFirebaseConfig();
+      var encodedFb = '';
+      if (fbCfg) {
+        try { encodedFb = btoa(unescape(encodeURIComponent(JSON.stringify(fbCfg)))); } catch (e) {}
+      }
+      var encodedPhoto = '';
+      try { encodedPhoto = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))); } catch (e) {}
+      var base = window.location.origin + window.location.pathname;
+      var url = base + '?room=' + encodeURIComponent(uiState.roomId) +
+        (encodedFb ? '&cfg=' + encodeURIComponent(encodedFb) : '') +
+        '#photo=' + encodeURIComponent(encodedPhoto);
+      copyText(url, '已複製旅伴一鍵設定連結！（請透過私訊傳送）');
+    }
+    function savePhotoCfg(reopen) {
       var url = (document.getElementById('photo-url-in').value || '').trim();
       var token = (document.getElementById('photo-tok-in').value || '').trim();
       var maxSize = Number(document.getElementById('photo-size-in').value || 1600);
       safeSet(PHOTO_CFG_KEY, JSON.stringify({ url: url, token: token, maxSize: maxSize }));
       showToast('已儲存本機照片設定');
+      if (reopen) openPhotoSettingsModal();
     }
     function testPhotoCfg() {
       savePhotoCfg();
@@ -3000,6 +3064,7 @@
       setTimeout(function() { if (!map) initMap(); }, 700);
       initFirebase();
       registerServiceWorker();
+      if (photoCfgJustImported) setTimeout(function() { showToast('📸 已自動套用照片雲端上傳設定！'); }, 450);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
