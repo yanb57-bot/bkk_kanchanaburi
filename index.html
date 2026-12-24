@@ -118,6 +118,14 @@
       border-radius: 9999px; background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #ffffff; font-size: 13px; border: 2px solid #ffffff;
       box-shadow: 0 3px 8px rgba(217, 119, 6, 0.45);
+      transition: transform 0.15s ease;
+    }
+    .custom-food-marker:hover, .custom-place-marker:hover { transform: scale(1.18); z-index: 9999 !important; }
+    .custom-place-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; color: #ffffff; font-size: 14px;
+      border: 2px solid #ffffff; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      transition: transform 0.15s ease;
     }
     .custom-transit-marker {
       display: flex; align-items: center; justify-content: center;
@@ -170,7 +178,7 @@
       <aside id="pc-left-sidebar" class="hidden w-[395px] shrink-0 bg-white border-r border-slate-200 flex-col h-full z-20 shadow-sm">
         <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs font-bold shrink-0 no-select">
           <button onclick="setPcTab('itinerary')" id="pc-tab-itinerary" class="py-3 text-center border-b-2 border-brand text-brand bg-white">🗓️ 行程</button>
-          <button onclick="setPcTab('food')" id="pc-tab-food" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">🍜 25美食</button>
+          <button onclick="setPcTab('explore')" id="pc-tab-explore" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">✨ 探索推薦</button>
           <button onclick="setPcTab('transit')" id="pc-tab-transit" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">🚇 17捷運</button>
           <button onclick="setPcTab('checklist')" id="pc-tab-checklist" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">✅ 待辦</button>
         </div>
@@ -188,10 +196,26 @@
           <button onclick="retryInitMap()" class="mt-3 px-4 py-2 rounded-xl bg-brand text-white text-xs font-bold">重新載入地圖</button>
         </div>
 
+        <!-- Solo Category Floating Status Pill -->
+        <div id="map-solo-pill" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-[445] bg-slate-900/95 backdrop-blur text-white px-3.5 py-2 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2.5 max-w-[92%]">
+          <span id="map-solo-pill-text" class="text-xs font-bold truncate">單獨顯示推薦</span>
+          <button onclick="exitSoloCategory()" class="shrink-0 bg-teal-500 hover:bg-teal-400 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">返回行程</button>
+        </div>
+
         <!-- Active Route Floating Pill -->
         <div id="active-route-pill" class="hidden absolute bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[440] bg-slate-900/95 backdrop-blur text-white px-3.5 py-2 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2.5 max-w-[92%]">
           <span id="active-route-pill-text" class="text-xs font-bold truncate">路線已顯示</span>
           <button onclick="clearRouteHighlight()" class="shrink-0 bg-rose-500 hover:bg-rose-400 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">清除</button>
+        </div>
+
+        <!-- PC Map Top-Left Solo Recommendation Category Bar -->
+        <div id="pc-solo-bar" class="hidden absolute top-3 left-3 right-60 z-[450] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 no-select">
+          <button onclick="exitSoloCategory()" id="pc-solo-trip" class="px-3 py-1.5 rounded-full bg-brand-navy text-white shadow text-xs font-bold whitespace-nowrap">🗺️ 行程</button>
+          <button onclick="focusSoloCategory('mall')" id="pc-solo-mall" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🛍️ 商場百貨</button>
+          <button onclick="focusSoloCategory('market')" id="pc-solo-market" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏮 市場夜市</button>
+          <button onclick="focusSoloCategory('attraction')" id="pc-solo-attraction" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏛️ 著名景點</button>
+          <button onclick="focusSoloCategory('snack')" id="pc-solo-snack" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍢 著名小吃</button>
+          <button onclick="focusSoloCategory('food')" id="pc-solo-food" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍜 美食</button>
         </div>
 
         <!-- PC Map Top-Right Add-by-Click Toggle -->
@@ -201,7 +225,7 @@
         </div>
 
         <!-- Mobile Floating Top Map Controls -->
-        <div id="mobile-map-overlay" class="absolute top-3 left-3 right-3 z-[450] flex flex-col gap-2 pointer-events-none hidden">
+        <div id="mobile-map-overlay" class="absolute top-3 left-3 right-3 z-[450] flex flex-col gap-1.5 pointer-events-none hidden">
           <div class="flex gap-2 pointer-events-auto">
             <div class="flex-1 bg-white/95 backdrop-blur rounded-xl shadow-md border border-slate-200 flex items-center px-3">
               <span class="text-slate-400 mr-2">🔍</span>
@@ -209,11 +233,20 @@
               <button onclick="handleUniversalSearch(document.getElementById('mobile-map-search').value)" class="text-brand font-bold text-xs px-2 py-1 shrink-0">搜尋</button>
             </div>
           </div>
+          <!-- Row 1: Recommendation Category Solo Display Tabs -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5 no-select">
+            <button onclick="exitSoloCategory()" id="mob-solo-trip" class="px-3 py-1.5 rounded-full bg-brand-navy text-white shadow text-xs font-bold whitespace-nowrap">🗺️ 行程</button>
+            <button onclick="focusSoloCategory('mall')" id="mob-solo-mall" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🛍️ 商場百貨</button>
+            <button onclick="focusSoloCategory('market')" id="mob-solo-market" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏮 市場夜市</button>
+            <button onclick="focusSoloCategory('attraction')" id="mob-solo-attraction" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏛️ 著名景點</button>
+            <button onclick="focusSoloCategory('snack')" id="mob-solo-snack" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍢 著名小吃</button>
+            <button onclick="focusSoloCategory('food')" id="mob-solo-food" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍜 美食</button>
+          </div>
+          <!-- Row 2: Region Focus & Map Tools -->
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1 no-select">
             <button onclick="focusRegion('all')" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-700 border border-slate-200 whitespace-nowrap">🇹🇭 全覽</button>
             <button onclick="focusRegion('bkk')" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-700 border border-slate-200 whitespace-nowrap">🏙️ 曼谷+BTS</button>
             <button onclick="focusRegion('kan')" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-700 border border-slate-200 whitespace-nowrap">🌿 北碧府</button>
-            <button onclick="toggleLayer('food')" id="mob-lyr-food" class="px-3 py-1.5 rounded-full bg-amber-500 text-white shadow text-xs font-bold whitespace-nowrap">🍜 美食</button>
             <button onclick="toggleLayer('transit')" id="mob-lyr-transit" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white shadow text-xs font-bold whitespace-nowrap">🚇 捷運</button>
             <button onclick="toggleAddOnClickMode()" id="mob-add-mode-btn" class="px-3 py-1.5 rounded-full bg-teal-600 text-white shadow text-xs font-bold whitespace-nowrap">➕ 點圖加點</button>
             <button onclick="openQuickPhotoModal()" class="px-3 py-1.5 rounded-full bg-white/95 shadow text-xs font-bold text-slate-800 border border-slate-200 whitespace-nowrap">📸 隨手拍</button>
@@ -221,16 +254,19 @@
         </div>
 
         <!-- Map Legend (PC Only) -->
-        <div id="pc-map-legend" class="hidden flex-col gap-1.5 absolute bottom-4 left-4 z-[420] bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-slate-200 text-xs max-w-[235px] no-select">
+        <div id="pc-map-legend" class="hidden flex-col gap-1.5 absolute bottom-4 left-4 z-[420] bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-slate-200 text-xs max-w-[250px] no-select">
           <div class="font-bold text-slate-800 flex items-center justify-between">
             <span>📍 圖例與快速篩選</span>
             <button onclick="setDayFilter('all')" class="text-[11px] text-brand hover:underline">顯示全部</button>
           </div>
           <div id="legend-days" class="grid grid-cols-2 gap-1"></div>
-          <div class="border-t border-slate-200 pt-1.5 mt-0.5 flex flex-wrap gap-2 text-[11px] text-slate-600">
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>米其林/必比登</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>BTS/MRT</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full border-2 border-dashed border-amber-400 bg-slate-600 inline-block"></span>二選一</span>
+          <div class="border-t border-slate-200 pt-1.5 mt-0.5 flex flex-wrap gap-1.5 text-[11px] text-slate-600">
+            <button onclick="focusSoloCategory('mall')" class="flex items-center gap-1 hover:text-pink-600"><span class="w-2.5 h-2.5 rounded-full bg-pink-600 inline-block"></span>商場百貨</button>
+            <button onclick="focusSoloCategory('market')" class="flex items-center gap-1 hover:text-violet-600"><span class="w-2.5 h-2.5 rounded-full bg-violet-600 inline-block"></span>市場夜市</button>
+            <button onclick="focusSoloCategory('attraction')" class="flex items-center gap-1 hover:text-sky-600"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>著名景點</button>
+            <button onclick="focusSoloCategory('snack')" class="flex items-center gap-1 hover:text-orange-600"><span class="w-2.5 h-2.5 rounded-full bg-orange-600 inline-block"></span>著名小吃</button>
+            <button onclick="focusSoloCategory('food')" class="flex items-center gap-1 hover:text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>美食名店</button>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span>BTS/MRT</span>
           </div>
         </div>
       </section>
@@ -262,7 +298,7 @@
         <span class="text-xl leading-none">🗺️</span><span class="text-[11px]">地圖</span>
       </button>
       <button onclick="setMobileTab('explore')" id="mob-nav-explore" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
-        <span class="text-xl leading-none">🍜</span><span class="text-[11px]">美食/捷運</span>
+        <span class="text-xl leading-none">✨</span><span class="text-[11px]">探索推薦</span>
       </button>
       <button onclick="setMobileTab('settings')" id="mob-nav-settings" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
         <span class="text-xl leading-none">⚙️</span><span class="text-[11px]">設定/待辦</span>
@@ -541,6 +577,112 @@
       { id: 'f-25', name: 'Khrua Chuk Don 河畔熱炒', badge: '北碧在地名店', type: '北碧順路', lat: 14.0176, lng: 99.5270, dish: '在地人推薦平價河畔泰式海鮮熱炒', price: '$', transit: '北碧市區河畔', area: '佛統/北碧' }
     ];
 
+    const RECOMMEND_CATEGORIES = {
+      mall: {
+        key: 'mall', label: '商場百貨', short: '商場百貨', icon: '🛍️',
+        color: '#db2777', grad: 'linear-gradient(135deg,#ec4899,#be185d)',
+        pillActive: 'bg-pink-600 text-white shadow',
+        badgeCls: 'bg-pink-100 text-pink-800',
+        boxCls: 'bg-pink-50 border-pink-200',
+        btnCls: 'bg-pink-600 text-white',
+        spotCategory: '商場百貨', defaultTime: '下午 / 晚上逛街'
+      },
+      market: {
+        key: 'market', label: '市場夜市', short: '市場夜市', icon: '🏮',
+        color: '#7c3aed', grad: 'linear-gradient(135deg,#8b5cf6,#6d28d9)',
+        pillActive: 'bg-violet-600 text-white shadow',
+        badgeCls: 'bg-violet-100 text-violet-800',
+        boxCls: 'bg-violet-50 border-violet-200',
+        btnCls: 'bg-violet-600 text-white',
+        spotCategory: '在地夜市', defaultTime: '傍晚 / 晚上'
+      },
+      attraction: {
+        key: 'attraction', label: '著名景點', short: '著名景點', icon: '🏛️',
+        color: '#0284c7', grad: 'linear-gradient(135deg,#0ea5e9,#0369a1)',
+        pillActive: 'bg-sky-600 text-white shadow',
+        badgeCls: 'bg-sky-100 text-sky-800',
+        boxCls: 'bg-sky-50 border-sky-200',
+        btnCls: 'bg-sky-600 text-white',
+        spotCategory: '景點', defaultTime: '上午 / 下午'
+      },
+      snack: {
+        key: 'snack', label: '著名小吃', short: '著名小吃', icon: '🍢',
+        color: '#ea580c', grad: 'linear-gradient(135deg,#f97316,#c2410c)',
+        pillActive: 'bg-orange-600 text-white shadow',
+        badgeCls: 'bg-orange-100 text-orange-800',
+        boxCls: 'bg-orange-50 border-orange-200',
+        btnCls: 'bg-orange-600 text-white',
+        spotCategory: '必吃美食', defaultTime: '點心 / 宵夜'
+      }
+    };
+
+    const RECOMMEND_PLACES = [
+      // 🛍️ 商場百貨 (mall)
+      { id: 'm-1', cat: 'mall', name: 'ICONSIAM 暹羅天地', badge: '河岸旗艦地標', area: '曼谷', lat: 13.7267, lng: 100.5101, highlight: 'G樓室內水上市場 SookSiam、河景露台水舞秀、Apple Store、泰牌選物', hours: '10:00–22:00', transit: 'BTS 金線 Charoen Nakhon G2 直結 / 免費接駁船' },
+      { id: 'm-2', cat: 'mall', name: 'Siam Paragon 暹羅百麗宮', badge: '精品＋美食', area: '曼谷', lat: 13.7462, lng: 100.5347, highlight: '一線精品、超強 B1 美食街與 Gourmet Market 伴手禮超市、SEA LIFE 海洋世界', hours: '10:00–22:00', transit: 'BTS Siam CEN 出口 3/5 直結' },
+      { id: 'm-3', cat: 'mall', name: 'CentralWorld 尚泰世界購物中心', badge: '東南亞最大之一', area: '曼谷', lat: 13.7466, lng: 100.5393, highlight: '泰牌設計師服飾、香氛（Karmakamet/Panpuri）、Thong Smith、NARA、鄰近四面佛', hours: '10:00–22:00', transit: 'BTS Chit Lom E1 / Siam CEN 空中走廊步行 5 分' },
+      { id: 'm-4', cat: 'mall', name: 'EMSPHERE', badge: '話題新潮商場', area: '曼谷', lat: 13.7320, lng: 100.5673, highlight: '曼谷最夯潮流百貨、市區 IKEA、G/GM 樓人氣名店美食聚落（Butterbear、Gordon Ramsay）', hours: '10:00–22:00', transit: 'BTS Phrom Phong E5 出口 6 空中走廊' },
+      { id: 'm-5', cat: 'mall', name: 'EmQuartier 貴婦百貨', badge: '空中森林百貨', area: '曼谷', lat: 13.7314, lng: 100.5698, highlight: '40 公尺室內瀑布、5F 空中熱帶花園、螺旋美食走廊 Helix Dining', hours: '10:00–22:00', transit: 'BTS Phrom Phong E5 出口 1 直結' },
+      { id: 'm-6', cat: 'mall', name: 'Terminal 21 Asok 航站百貨', badge: '環遊世界主題', area: '曼谷', lat: 13.7377, lng: 100.5603, highlight: '每層不同國家城市造景超好拍、5F Pier 21 全曼谷 CP 值最高平價美食街', hours: '10:00–22:00', transit: 'BTS Asok E4 出口 1 / MRT Sukhumvit 直結' },
+      { id: 'm-7', cat: 'mall', name: 'One Bangkok', badge: '最新巨型地標', area: '曼谷', lat: 13.7278, lng: 100.5469, highlight: '曼谷最新旗艦複合商場、三越百貨美食街、藝術展覽與大片綠地公園', hours: '10:00–22:00', transit: 'MRT Lumphini 出口 1B 直結' },
+      { id: 'm-8', cat: 'mall', name: 'Central Embassy', badge: '純白美學百貨', area: '曼谷', lat: 13.7440, lng: 100.5465, highlight: '6F Open House 絕美複合書店咖啡廳、B1 Eathai 質感泰式美食市集', hours: '10:00–22:00', transit: 'BTS Phloen Chit E2 出口 5 直結' },
+      { id: 'm-9', cat: 'mall', name: 'Siam Square 暹羅廣場', badge: '年輕潮流商圈', area: '曼谷', lat: 13.7453, lng: 100.5340, highlight: '曼谷西門町，Gentlewoman、Daddy and the Muscle Academy、美甲與甜點咖啡林立', hours: '10:00–22:00', transit: 'BTS Siam CEN 出口 2/4/6' },
+      { id: 'm-10', cat: 'mall', name: 'Platinum Fashion Mall 水門批發商場', badge: '平價服飾天堂', area: '曼谷', lat: 13.7501, lng: 100.5396, highlight: '吹冷氣逛千家平價女裝／配件批發店（買 2–3 件就有批發價），樓上有美食街', hours: '09:00–20:00', transit: 'BTS Chit Lom E1 空中走廊步行約 10 分' },
+      { id: 'm-11', cat: 'mall', name: 'MBK Center 群僑商業中心', badge: '伴手禮＋3C', area: '曼谷', lat: 13.7445, lng: 100.5300, highlight: '平價大象褲、伴手禮、行李箱、手機配件與唐吉訶德 DONKI', hours: '10:00–22:00', transit: 'BTS National Stadium W1 出口 4 直結' },
+      { id: 'm-12', cat: 'mall', name: 'Big C Supercenter Ratchadamri', badge: '伴手禮必掃', area: '曼谷', lat: 13.7469, lng: 100.5407, highlight: '觀光客必掃海苔、Pocky、手標泰奶、藥妝與芒果乾，滿額可辦退稅', hours: '09:00–23:00', transit: 'BTS Chit Lom E1 步行 6 分（CentralWorld 對面）' },
+      { id: 'm-13', cat: 'mall', name: 'Seacon Square 席娜卡琳百貨', badge: '近 Mii Hotel', area: '曼谷', lat: 13.6941, lng: 100.6480, highlight: '曼谷東區超大型在地商場，Day 1–2 住 Mii Hotel 旁順逛，隔壁就是火車鐵道夜市', hours: '10:30–21:30', transit: 'MRT 黃線 Suan Luang Rama IX (YL15)' },
+      { id: 'm-14', cat: 'mall', name: 'Robinson Lifestyle Kanchanaburi', badge: '北碧最大商場', area: '北碧/近郊', lat: 14.0189, lng: 99.5567, highlight: '北碧市區最齊全現代百貨與 Tops 超市，買零食飲料、換匯與吹冷氣用餐好去處', hours: '10:00–21:00', transit: '北碧市區（包車約 10 分）' },
+
+      // 🏮 市場夜市 (market)
+      { id: 'k-1', cat: 'market', name: '洽圖洽週末市集 Chatuchak', badge: '世界最大週末市集', area: '曼谷', lat: 13.7999, lng: 100.5503, highlight: '超過 1.5 萬攤位！泰絲香氛、服飾手工藝、椰子冰與泰奶必逛（僅週六日全開）', hours: '週六日 09:00–18:00', transit: 'BTS Mo Chit N8 出口 1 / MRT Kamphaeng Phet 出口 2' },
+      { id: 'k-2', cat: 'market', name: '喬德夜市 JODD FAIRS Ratchada', badge: '人氣文青夜市', area: '曼谷', lat: 13.7654, lng: 100.5692, highlight: '超紅火山排骨、水果西施冰沙、生醃鮭魚海鮮、泰式可麗餅與文創小攤', hours: '每日 17:00–00:00', transit: 'MRT Thailand Cultural Centre 出口 4' },
+      { id: 'k-3', cat: 'market', name: '唐人街耀華力路夜市 Yaowarat', badge: '最強街頭美食街', area: '曼谷', lat: 13.7412, lng: 100.5086, highlight: '璀璨霓虹招牌與滿街必比登美食：炭烤爆漿吐司、粿汁、燕窩、炭烤大頭蝦', hours: '每日 17:30–23:30（週一攤位較少）', transit: 'MRT Wat Mangkon BL29 出口 1 步行 3 分' },
+      { id: 'k-4', cat: 'market', name: '席娜卡琳火車鐵道夜市', badge: '復古必逛・近飯店', area: '曼谷', lat: 13.6932, lng: 100.6512, highlight: '古董車倉庫市集＋平價在地夜市，比市中心更便宜更好逛（近 Day 1-2 Mii Hotel！）', hours: '週四～日 17:00–01:00', transit: 'MRT 黃線 Suan Luang Rama IX (YL15)' },
+      { id: 'k-5', cat: 'market', name: '班塔通美食街夜市 Banthat Thong', badge: '曼谷最新宵夜王', area: '曼谷', lat: 13.7434, lng: 100.5233, highlight: '朱拉隆功大學旁爆紅宵夜街！Jeh O 媽媽麵、Nueng Nom Nua 牛奶麵包、芒果冰全在這', hours: '每日 16:00–00:00', transit: 'BTS National Stadium W1 步行 10 分' },
+      { id: 'k-6', cat: 'market', name: 'Or Tor Kor 頂級農夫市場', badge: 'CNN 十大市場', area: '曼谷', lat: 13.7975, lng: 100.5476, highlight: '乾淨明亮高檔果菜市場，頂級現剝金枕頭榴槤、山竹、芒果糯米與 Sudjai 炭烤雞', hours: '每日 06:00–18:00', transit: 'MRT Kamphaeng Phet BL12 出口 3 直達' },
+      { id: 'k-7', cat: 'market', name: '河濱碼頭夜市 Asiatique', badge: '昭披耶河摩天輪', area: '曼谷', lat: 13.7044, lng: 100.5034, highlight: '浪漫河岸夜景與巨型摩天輪、美珍香伴手禮、克里普索人妖秀與異國餐廳', hours: '每日 16:00–00:00', transit: 'BTS Saphan Taksin S6 中央碼頭搭接駁船' },
+      { id: 'k-8', cat: 'market', name: '水門市場 Pratunam Market', badge: '早晚都好逛', area: '曼谷', lat: 13.7513, lng: 100.5407, highlight: '白天服飾批發批貨，傍晚轉為熱鬧街頭小吃夜市，平價按摩與換匯集中', hours: '早市 05:00–15:00 / 夜市 17:00–22:00', transit: 'BTS Chit Lom / ARL Ratchaprarop' },
+      { id: 'k-9', cat: 'market', name: 'Save One GO 夜市', badge: '在地銅板價夜市', area: '曼谷', lat: 13.9220, lng: 100.6256, highlight: '曼谷人激推的新興超平價夜市，動線寬敞乾淨、20–50 銖就能吃遍泰式小吃', hours: '每日 17:00–23:00', transit: 'BTS 淺綠線 Yaek Kor Por Aor (N23) 出口 4' },
+      { id: 'k-10', cat: 'market', name: '美功鐵道市場 Maeklong', badge: '火車穿越奇景', area: '北碧/近郊', lat: 13.4075, lng: 99.9989, highlight: '火車緊貼攤販進站瞬間收棚的超震撼體驗（建議查火車進站時刻表）', hours: '每日 06:30–17:00', transit: '曼谷西南近郊（建議包車順遊安帕瓦）' },
+      { id: 'k-11', cat: 'market', name: '安帕瓦水上市場 Amphawa', badge: '週末河岸夜市', area: '北碧/近郊', lat: 13.4258, lng: 99.9551, highlight: '傳統木造水岸市集，船上現烤大頭蝦、船麵、傍晚搭船賞螢火蟲', hours: '週五～日 14:00–20:30', transit: '近美功鐵道市場（車程約 15 分）' },
+      { id: 'k-12', cat: 'market', name: 'JJ 桂河夜市 JJ Night Market', badge: '北碧每晚必逛', area: '北碧/近郊', lat: 14.0315, lng: 99.5240, highlight: '北碧火車站旁最熱鬧在地夜市，平價燒烤、泰式奶茶、炸蟲與服飾小物', hours: '每日 17:00–22:00', transit: '北碧火車站對面（包車/雙條車）' },
+      { id: 'k-13', cat: 'market', name: '北碧週六老街夜市 Pak Phraek', badge: '百年老街市集', area: '北碧/近郊', lat: 14.0209, lng: 99.5293, highlight: '中葡老建築街道週末限定步行夜市，文創手作、傳統點心與街頭音樂', hours: '每週六 17:00–21:30', transit: '北碧老城區 Pak Phraek Rd.' },
+
+      // 🏛️ 著名景點 (attraction)
+      { id: 'a-1', cat: 'attraction', name: '大皇宮與玉佛寺 Grand Palace', badge: '曼谷必訪國寶', area: '曼谷', lat: 13.7500, lng: 100.4913, highlight: '金碧輝煌泰式皇宮建築群與泰國最神聖玉佛（注意服裝需過膝、勿穿無袖）', hours: '08:30–15:30', transit: 'MRT Sanam Chai 出口 1 / 渡輪 N9 碼頭' },
+      { id: 'a-2', cat: 'attraction', name: '臥佛寺 Wat Pho', badge: '巨型金色臥佛', area: '曼谷', lat: 13.7465, lng: 100.4927, highlight: '46 公尺鍍金大臥佛與壯觀彩瓷佛塔，也是正統泰式古法按摩發源地', hours: '08:00–19:30', transit: 'MRT Sanam Chai 出口 1 步行 5 分' },
+      { id: 'a-3', cat: 'attraction', name: '鄭王廟 Wat Arun（黎明寺）', badge: '泰服寫真首選', area: '曼谷', lat: 13.7437, lng: 100.4889, highlight: '昭披耶河畔純白陶瓷精雕佛塔，租泰服拍照與對岸看夕陽夜景絕美', hours: '08:00–18:00', transit: '臥佛寺旁 Tha Tien 碼頭搭渡輪 5 銖即達' },
+      { id: 'a-4', cat: 'attraction', name: '四面佛 Erawan Shrine', badge: '超靈驗許願地標', area: '曼谷', lat: 13.7442, lng: 100.5405, highlight: '曼谷香火最旺的四面神，順時針參拜事業、感情、財運、健康（就在 CentralWorld 旁）', hours: '06:00–22:00', transit: 'BTS Chit Lom E1 出口 2 步行 3 分' },
+      { id: 'a-5', cat: 'attraction', name: '水門寺大佛 Wat Paknam', badge: '69公尺金色大佛', area: '曼谷', lat: 13.7220, lng: 100.4701, highlight: '20 層樓高震撼金色坐佛、寺內 5 樓絕美翡翠琉璃佛塔，咖啡廳河景超好拍', hours: '08:00–18:00', transit: 'MRT Bang Phai BL33 出口 1 步行約 10 分' },
+      { id: 'a-6', cat: 'attraction', name: '王權瑪哈納功大廈天空步道', badge: '78F 透明玻璃台', area: '曼谷', lat: 13.7235, lng: 100.5284, highlight: '314 公尺高空透明玻璃地板＋360° 露天酒吧，傍晚看夕陽與百萬曼谷夜景', hours: '10:00–19:00（高空酒吧至深夜）', transit: 'BTS 深綠線 Chong Nonsi S3 出口 3 直結' },
+      { id: 'a-7', cat: 'attraction', name: '金湯普森博物館 Jim Thompson House', badge: '泰絲柚木庭園', area: '曼谷', lat: 13.7492, lng: 100.5284, highlight: '鬧中取靜的百年傳統泰式柚木高腳屋與熱帶花園，可順逛質感泰絲精品店', hours: '10:00–17:00', transit: 'BTS National Stadium W1 出口 1 步行 5 分' },
+      { id: 'a-8', cat: 'attraction', name: '曼谷藝術文化中心 BACC', badge: '免費文青藝廊', area: '曼谷', lat: 13.7466, lng: 100.5303, highlight: '螺旋純白建築超好拍、免費當代藝術展覽、特色手創設計小店與手沖咖啡', hours: '週二～日 10:00–20:00（週一休）', transit: 'BTS National Stadium W1 出口 3 直結' },
+      { id: 'a-9', cat: 'attraction', name: '松瓦路文青老街 Song Wat Rd.', badge: '百年河岸老街', area: '曼谷', lat: 13.7388, lng: 100.5067, highlight: '緊鄰唐人街的爆紅文青街區，百年老屋咖啡廳、選物店、巨幅大象壁畫與豆花', hours: '各店家約 10:00–20:00', transit: 'MRT Wat Mangkon BL29 步行 8 分' },
+      { id: 'a-10', cat: 'attraction', name: '倫披尼公園 Lumphini Park', badge: '曼谷中央公園', area: '曼谷', lat: 13.7314, lng: 100.5417, highlight: '高樓環繞的都市綠洲，可划天鵝船、晨跑與近距離觀察悠閒漫步的水巨蜥', hours: '04:30–22:00', transit: 'MRT Silom / Lumphini 直達' },
+      { id: 'a-11', cat: 'attraction', name: '桂河大橋 Bridge Over the River Kwai', badge: '北碧經典地標', area: '北碧/近郊', lat: 14.0410, lng: 99.5038, highlight: '二戰歷史經典鋼構鐵橋，可在鐵軌上散步拍照，火車通過時躲進側邊避車台超刺激', hours: '全天開放（免費）', transit: '北碧市區（包車直達）' },
+      { id: 'a-12', cat: 'attraction', name: '愛侶灣七層瀑布 Erawan Waterfall', badge: '翡翠七層瀑布', area: '北碧/近郊', lat: 14.3688, lng: 99.1445, highlight: '蒂芬妮藍石灰岩階梯瀑布，可下水游泳與天然溫泉魚互動（建議穿好走涼鞋）', hours: '08:00–16:30', transit: '北碧市區包車約 1 小時' },
+      { id: 'a-13', cat: 'attraction', name: '北碧野生動物園 Safari Park', badge: '長頸鹿吉普車', area: '北碧/近郊', lat: 14.2815, lng: 99.5205, highlight: '爆紅與長頸鹿、斑馬零距離互動拍照（吉普車私拍需提前預約！）', hours: '09:00–17:00', transit: '北碧市區包車約 45 分' },
+      { id: 'a-14', cat: 'attraction', name: '虎窟寺 Wat Tham Suea', badge: '山頂金佛＋稻田', area: '北碧/近郊', lat: 13.9547, lng: 99.6050, highlight: '18 公尺閃耀金佛坐落山頭，可搭纜車上山，後方整片綠油油稻田與網美咖啡廳超美', hours: '08:00–17:00', transit: '北碧市區包車約 25 分' },
+      { id: 'a-15', cat: 'attraction', name: '死亡鐵路懸崖段 Tham Krasae', badge: '峭壁百年鐵道', area: '北碧/近郊', lat: 14.1045, lng: 99.1669, highlight: '緊貼桂河峭壁建造的歷史木棧橋鐵道與岩洞佛像，可實際體驗搭乘一小段火車', hours: '07:00–18:00', transit: '北碧包車約 50 分' },
+
+      // 🍢 著名小吃 (snack)
+      { id: 's-1', cat: 'snack', name: 'Mae Varee 芒果糯米飯', badge: '傳奇三色糯米', area: '曼谷', lat: 13.7244, lng: 100.5789, highlight: '通羅區超人氣芒果糯米飯名店，嚴選香甜水仙芒配斑蘭／蝶豆花／原味三色糯米', hours: '06:00–22:00', transit: 'BTS Thong Lo E6 出口 3 步行 2 分' },
+      { id: 's-2', cat: 'snack', name: 'Kor Panich 芒果糯米飯', badge: '90年必比登老店', area: '曼谷', lat: 13.7510, lng: 100.4979, highlight: '皇室御用老字號，招牌微鹹濃郁椰漿淋在粒粒分明糯米上，逛大皇宮順吃必買', hours: '07:00–18:00（週日休）', transit: 'MRT Sam Yot 步行 8 分（近大皇宮）' },
+      { id: 's-3', cat: 'snack', name: '唐人街爆漿炭烤吐司', badge: '耀華力路排隊王', area: '曼谷', lat: 13.7412, lng: 100.5082, highlight: 'Yaowarat Toasted Buns 炭火烤得外酥內軟，奶油砂糖、香蘭卡士達、巧克力爆漿必點', hours: '週二～日 17:30–23:00', transit: 'MRT Wat Mangkon BL29 步行 4 分' },
+      { id: 's-4', cat: 'snack', name: 'Nueng Nom Nua 牛奶小子', badge: '班塔通人氣宵夜', area: '曼谷', lat: 13.7438, lng: 100.5233, highlight: '超紅濃醇冰鮮奶＋酥脆牛奶烤吐司配多款手作沾醬（鹹蛋黃、班蘭、北海道鮮奶）', hours: '16:00–01:00', transit: 'BTS National Stadium W1 步行 10 分' },
+      { id: 's-5', cat: 'snack', name: '榮泰米粉湯 Rung Rueang', badge: '必比登老字號', area: '曼谷', lat: 13.7267, lng: 100.5692, highlight: '超濃郁酸辣冬蔭功湯頭配手打魚丸、豬肉片與酥炸魚皮，銅板價天天排隊', hours: '08:00–17:00', transit: 'BTS Phrom Phong E5 出口 2 步行 8 分' },
+      { id: 's-6', cat: 'snack', name: '勝利紀念碑 15 銖船麵一條街', badge: '疊碗銅板船麵', area: '曼谷', lat: 13.7654, lng: 100.5396, highlight: 'Baan Kuay Tiew Ruathong 招牌小碗濃湯豬／牛肉船麵與炸豬皮，每人吃 5–10 碗超爽快', hours: '09:00–20:30（週一休）', transit: 'BTS Victory Monument N3 出口 3 步行 5 分' },
+      { id: 's-7', cat: 'snack', name: '王子戲院豬肉粥 Jok Prince', badge: '必比登炭香粥', area: '曼谷', lat: 13.7212, lng: 100.5162, highlight: '帶有獨特微焦炭香的綿密滑順米粥，加入彈牙手工豬肉丸、皮蛋與半熟蛋', hours: '06:00–13:00、15:00–23:00', transit: 'BTS Saphan Taksin S6 出口 3 步行 5 分' },
+      { id: 's-8', cat: 'snack', name: 'Phed Mark 打拋豬飯', badge: '網紅爆辣打拋豬', area: '曼谷', lat: 13.7199, lng: 100.5856, highlight: 'Youtuber Mark Wiens 聯名名店，鍋氣十足打拋豬／牛肉配雙顆脆邊半熟鴨蛋（可選辣度）', hours: '10:00–19:00', transit: 'BTS Ekkamai E7 出口 2 步行 2 分' },
+      { id: 's-9', cat: 'snack', name: 'Jek Pui 塑膠椅咖哩飯', badge: '唐人街70年老攤', area: '曼谷', lat: 13.7433, lng: 100.5105, highlight: '沒桌子只擺紅色塑膠椅的傳奇路邊攤！紅咖哩豬、綠咖哩雞、黃咖哩蟹肉銅板神級美味', hours: '週二～日 14:30–19:30', transit: 'MRT Wat Mangkon BL29 出口 1 步行 2 分' },
+      { id: 's-10', cat: 'snack', name: 'Karun Thai Tea 貴婦泰奶', badge: '金箔冰沙泰奶', area: '曼谷', lat: 13.7460, lng: 100.5347, highlight: '茶香極致濃郁的精品泰奶，可客製 0%–100% 甜度，點冰沙還附金箔超好拍（Siam Paragon G樓）', hours: '10:00–21:30', transit: 'BTS Siam CEN（Siam Paragon / EmQuartier 皆有）' },
+      { id: 's-11', cat: 'snack', name: '手標茶 ChaTraMue 泰奶霜淇淋', badge: '國民泰奶必喝', area: '曼谷', lat: 13.7376, lng: 100.5602, highlight: '泰國經典手標紅茶現沖泰奶、玫瑰茶與限量泰奶霜淇淋（各大百貨皆有分店）', hours: '10:00–21:30', transit: 'BTS Asok Terminal 21 LG 樓' },
+      { id: 's-12', cat: 'snack', name: 'Factory Coffee 冠軍咖啡', badge: '泰國咖啡冠軍', area: '曼谷', lat: 13.7564, lng: 100.5346, highlight: '多位泰國拉花與咖啡冠軍坐鎮，必點現場桌邊調製的 Phayathai 特調冰咖啡與可頌', hours: '08:00–16:00', transit: 'BTS Phaya Thai N2 出口 4 步行 2 分' },
+      { id: 's-13', cat: 'snack', name: '益生老店 Eiah Sae 古早味咖啡', badge: '近百年炭烤吐司', area: '曼谷', lat: 13.7418, lng: 100.5089, highlight: '唐人街飄香近百年的老牌泰式煉乳冰咖啡、泰奶與招牌班蘭咖椰炭烤厚片吐司', hours: '04:00–20:00', transit: 'MRT Wat Mangkon BL29 步行 3 分' },
+      { id: 's-14', cat: 'snack', name: 'Coco JJ 洽圖洽椰子冰淇淋', badge: '逛市集消暑必吃', area: '曼谷', lat: 13.8002, lng: 100.5504, highlight: '現剖新鮮椰殼盛裝濃郁手工椰子冰淇淋，可自選玉米、亞達枳、花生，附贈冰椰子水', hours: '週六日 09:30–18:00', transit: 'BTS Mo Chit / MRT Kamphaeng Phet（洽圖洽內）' },
+      { id: 's-15', cat: 'snack', name: 'On Nut 巷口榴槤＆芒果糯米攤', badge: '近 Day 6 飯店', area: '曼谷', lat: 13.7062, lng: 100.6014, highlight: '在地平價水果攤，現剝金枕頭榴槤、甜山竹、芒果糯米飯與炭烤沙嗲串', hours: '16:00–23:00', transit: 'BTS On Nut E9 出口 1' }
+    ];
+
     const TRANSIT_LINES = [
       {
         name: 'BTS 淺綠線 (Sukhumvit Line)', color: '#65B32E',
@@ -810,14 +952,17 @@
 
     var initTab = getParam('tab');
     var initSub = getParam('sub');
+    var validExploreSub = ['food', 'mall', 'market', 'attraction', 'snack', 'transit'];
     var uiState = {
       mode: safeGet(MODE_KEY, window.innerWidth < 768 ? 'mobile' : 'pc'),
       pcView: 'map',
-      pcTab: initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'food') : (initTab === 'settings' ? 'checklist' : 'itinerary'),
+      pcTab: initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : (initTab === 'settings' ? 'checklist' : 'itinerary'),
       mobileTab: ['itinerary', 'map', 'explore', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary',
-      exploreSubTab: initSub === 'transit' ? 'transit' : 'food',
+      exploreSubTab: validExploreSub.indexOf(initSub) >= 0 ? initSub : 'food',
       dayFilter: 'all',
       foodFilter: '全部',
+      placeAreaFilter: '全部',
+      mapSoloCategory: null,
       basemap: 'voyager',
       layers: { food: true, transit: true, routes: true },
       addOnClick: true,
@@ -1510,7 +1655,7 @@
     // 6. LEAFLET MAP + CLICK-TO-ADD + FLIGHT ARC + ROUTE HIGHLIGHT
     // =========================================================================
     var map = null, baseLayer = null;
-    var spotLayerGroup = null, routeLayerGroup = null, foodLayerGroup = null, transitLayerGroup = null, activeRouteLayerGroup = null;
+    var spotLayerGroup = null, routeLayerGroup = null, foodLayerGroup = null, placeLayerGroup = null, transitLayerGroup = null, activeRouteLayerGroup = null;
     var tempPinMarker = null;
 
     var BASEMAPS = {
@@ -1532,6 +1677,7 @@
       spotLayerGroup = L.layerGroup();
       routeLayerGroup = L.layerGroup();
       foodLayerGroup = L.layerGroup();
+      placeLayerGroup = L.layerGroup();
       transitLayerGroup = L.layerGroup();
       activeRouteLayerGroup = L.layerGroup();
 
@@ -1541,6 +1687,7 @@
       routeLayerGroup.addTo(map);
       transitLayerGroup.addTo(map);
       foodLayerGroup.addTo(map);
+      placeLayerGroup.addTo(map);
       spotLayerGroup.addTo(map);
       activeRouteLayerGroup.addTo(map);
 
@@ -1594,7 +1741,39 @@
 
     function renderMapMarkers() {
       if (!map || !spotLayerGroup) return;
-      spotLayerGroup.clearLayers(); routeLayerGroup.clearLayers(); foodLayerGroup.clearLayers(); transitLayerGroup.clearLayers();
+      spotLayerGroup.clearLayers();
+      routeLayerGroup.clearLayers();
+      foodLayerGroup.clearLayers();
+      if (placeLayerGroup) placeLayerGroup.clearLayers();
+      transitLayerGroup.clearLayers();
+
+      var solo = uiState.mapSoloCategory;
+      if (solo) {
+        if (solo === 'food') {
+          MICHELIN_FOOD.forEach(function(f) {
+            var icon = L.divIcon({ className: '', html: '<div class="custom-food-marker" style="width:32px;height:32px;font-size:15px;">🍜</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+            L.marker([f.lat, f.lng], { icon: icon, zIndexOffset: 600 })
+              .on('click', function() { openDetailPanel('food', f.id); })
+              .bindTooltip('<b>' + escapeHtml(f.name) + '</b> · ' + escapeHtml(f.badge), { direction: 'top', offset: [0, -16] })
+              .addTo(foodLayerGroup);
+          });
+        } else if (RECOMMEND_CATEGORIES[solo] && placeLayerGroup) {
+          var meta = RECOMMEND_CATEGORIES[solo];
+          RECOMMEND_PLACES.filter(function(p) { return p.cat === solo; }).forEach(function(p) {
+            var icon = L.divIcon({
+              className: '',
+              html: '<div class="custom-place-marker" style="width:32px;height:32px;background:' + meta.grad + ';">' + meta.icon + '</div>',
+              iconSize: [32, 32], iconAnchor: [16, 16]
+            });
+            L.marker([p.lat, p.lng], { icon: icon, zIndexOffset: 600 })
+              .on('click', function() { openDetailPanel('place', p.id); })
+              .bindTooltip('<b>' + escapeHtml(p.name) + '</b> · ' + escapeHtml(p.badge), { direction: 'top', offset: [0, -16] })
+              .addTo(placeLayerGroup);
+          });
+        }
+        updateMapCategoryBars();
+        return;
+      }
 
       if (uiState.layers.transit) {
         TRANSIT_LINES.forEach(function(line) {
@@ -1643,12 +1822,14 @@
           .bindTooltip('<b>D' + sp.day + '</b> ' + escapeHtml(sp.name), { direction: 'top', offset: [0, -18] })
           .addTo(spotLayerGroup);
       });
+      updateMapCategoryBars();
     }
 
     function highlightLegOnMap(fromId, toId, mode) {
       var from = appState.spots.find(function(s) { return s.id === fromId; });
       var to = appState.spots.find(function(s) { return s.id === toId; });
       if (!from || !to) return;
+      if (uiState.mapSoloCategory) { uiState.mapSoloCategory = null; renderMapMarkers(); }
       travelState.activeRouteKey = fromId + '|' + toId;
       if (uiState.mode === 'pc' && uiState.pcView === 'kanban') setPcView('map');
       if (uiState.mode === 'mobile') { closeDetailPanel(); if (uiState.mobileTab !== 'map') setMobileTab('map'); }
@@ -1722,13 +1903,103 @@
       }, 90);
     }
 
+    function getSoloCategoryMeta(cat) {
+      if (cat === 'food') {
+        return { key: 'food', label: '米其林與名店美食', short: '美食', icon: '🍜', pillActive: 'bg-amber-500 text-white shadow' };
+      }
+      return RECOMMEND_CATEGORIES[cat] || null;
+    }
+
+    function getSoloCategoryItems(cat) {
+      if (cat === 'food') return MICHELIN_FOOD;
+      return RECOMMEND_PLACES.filter(function(p) { return p.cat === cat; });
+    }
+
+    function updateMapCategoryBars() {
+      var solo = uiState.mapSoloCategory;
+      var keys = ['trip', 'mall', 'market', 'attraction', 'snack', 'food'];
+      keys.forEach(function(k) {
+        var active = (k === 'trip') ? !solo : (solo === k);
+        var activeCls = (k === 'trip')
+          ? 'bg-brand-navy text-white shadow'
+          : (getSoloCategoryMeta(k) ? getSoloCategoryMeta(k).pillActive : 'bg-brand text-white shadow');
+        var inactiveCls = 'bg-white/95 text-slate-700 border border-slate-200 shadow-sm hover:bg-slate-50';
+        ['mob-solo-', 'pc-solo-'].forEach(function(prefix) {
+          var el = document.getElementById(prefix + k);
+          if (!el) return;
+          el.className = 'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ' + (active ? activeCls : inactiveCls);
+        });
+      });
+
+      var pill = document.getElementById('map-solo-pill');
+      var txt = document.getElementById('map-solo-pill-text');
+      if (pill && txt) {
+        if (solo) {
+          var meta = getSoloCategoryMeta(solo);
+          var cnt = getSoloCategoryItems(solo).length;
+          txt.textContent = (meta ? (meta.icon + ' 單獨顯示：' + meta.label) : '推薦分類') + '（' + cnt + ' 處）';
+          pill.classList.remove('hidden');
+        } else {
+          pill.classList.add('hidden');
+        }
+      }
+
+      var tb = document.getElementById('mob-lyr-transit');
+      if (tb) {
+        tb.className = (!solo && uiState.layers.transit)
+          ? 'px-3 py-1.5 rounded-full bg-emerald-600 text-white shadow text-xs font-bold whitespace-nowrap'
+          : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-500 shadow text-xs font-bold border border-slate-200 whitespace-nowrap';
+      }
+    }
+
+    function focusSoloCategory(cat, opts) {
+      opts = opts || {};
+      if (!opts.keepActive && uiState.mapSoloCategory === cat) {
+        exitSoloCategory();
+        return;
+      }
+      uiState.mapSoloCategory = cat;
+      travelState.activeRouteKey = null;
+      if (activeRouteLayerGroup) activeRouteLayerGroup.clearLayers();
+      var rp = document.getElementById('active-route-pill');
+      if (rp) rp.classList.add('hidden');
+      if (!opts.keepDetail) closeDetailPanel();
+      if (!opts.stayOnPage) {
+        if (uiState.mode === 'pc' && uiState.pcView === 'kanban') setPcView('map');
+        if (uiState.mode === 'mobile' && uiState.mobileTab !== 'map') setMobileTab('map');
+      }
+      renderMapMarkers();
+      var meta = getSoloCategoryMeta(cat);
+      var items = getSoloCategoryItems(cat);
+      if (!opts.silent && meta) {
+        showToast(meta.icon + ' 已單獨顯示 ' + items.length + ' 處「' + meta.label + '」推薦');
+      }
+      if (!opts.skipFit && items.length > 0) {
+        setTimeout(function() {
+          if (!map) return;
+          map.invalidateSize();
+          var pts = items.map(function(x) { return [x.lat, x.lng]; });
+          map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 14 });
+        }, 120);
+      }
+    }
+
+    function exitSoloCategory(silent) {
+      if (!uiState.mapSoloCategory) {
+        updateMapCategoryBars();
+        return;
+      }
+      uiState.mapSoloCategory = null;
+      closeDetailPanel();
+      renderMapMarkers();
+      if (!silent) showToast('🗺️ 已返回 7 日行程地圖');
+    }
+
     function toggleLayer(name) {
+      if (uiState.mapSoloCategory) uiState.mapSoloCategory = null;
       uiState.layers[name] = !uiState.layers[name];
       renderMapMarkers(); renderHeader();
       if (uiState.mode === 'mobile' && uiState.mobileTab === 'settings') renderMobilePage();
-      var fb = document.getElementById('mob-lyr-food'), tb = document.getElementById('mob-lyr-transit');
-      if (fb) fb.className = uiState.layers.food ? 'px-3 py-1.5 rounded-full bg-amber-500 text-white shadow text-xs font-bold whitespace-nowrap' : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-500 shadow text-xs font-bold border border-slate-200 whitespace-nowrap';
-      if (tb) tb.className = uiState.layers.transit ? 'px-3 py-1.5 rounded-full bg-emerald-600 text-white shadow text-xs font-bold whitespace-nowrap' : 'px-3 py-1.5 rounded-full bg-white/95 text-slate-500 shadow text-xs font-bold border border-slate-200 whitespace-nowrap';
     }
 
     // =========================================================================
@@ -1742,7 +2013,7 @@
 
     function applyModeLayout() {
       document.body.className = uiState.mode === 'mobile' ? 'mode-mobile' : 'mode-pc';
-      var pcSide = document.getElementById('pc-left-sidebar'), pcLeg = document.getElementById('pc-map-legend'), pcTools = document.getElementById('pc-map-tools');
+      var pcSide = document.getElementById('pc-left-sidebar'), pcLeg = document.getElementById('pc-map-legend'), pcTools = document.getElementById('pc-map-tools'), pcSolo = document.getElementById('pc-solo-bar');
       var pcKanban = document.getElementById('pc-kanban-view'), pcRight = document.getElementById('pc-right-panel');
       var mobNav = document.getElementById('mobile-bottom-nav'), mobPage = document.getElementById('mobile-page-container'), mobOvr = document.getElementById('mobile-map-overlay');
 
@@ -1751,7 +2022,7 @@
         document.getElementById('mobile-bottom-sheet').classList.add('closed');
         document.getElementById('mobile-bottom-sheet').classList.remove('open');
         if (uiState.pcView === 'kanban') {
-          pcSide.classList.add('hidden'); pcLeg.classList.add('hidden'); pcLeg.classList.remove('flex'); pcTools.classList.add('hidden'); pcRight.classList.add('hidden');
+          pcSide.classList.add('hidden'); pcLeg.classList.add('hidden'); pcLeg.classList.remove('flex'); pcTools.classList.add('hidden'); if (pcSolo) pcSolo.classList.add('hidden'); pcRight.classList.add('hidden');
           pcKanban.classList.remove('hidden'); pcKanban.classList.add('flex');
           renderKanbanView();
         } else {
@@ -1759,6 +2030,7 @@
           pcSide.classList.remove('hidden'); pcSide.classList.add('flex');
           pcLeg.classList.remove('hidden'); pcLeg.classList.add('flex');
           pcTools.classList.remove('hidden');
+          if (pcSolo) pcSolo.classList.remove('hidden');
           pcRight.classList.remove('hidden'); pcRight.classList.add('flex');
           setPcTab(uiState.pcTab);
         }
@@ -1766,28 +2038,36 @@
         pcSide.classList.add('hidden'); pcSide.classList.remove('flex');
         pcLeg.classList.add('hidden'); pcLeg.classList.remove('flex');
         pcTools.classList.add('hidden');
+        if (pcSolo) pcSolo.classList.add('hidden');
         pcKanban.classList.add('hidden'); pcRight.classList.add('hidden');
         mobNav.classList.remove('hidden');
         updateMobileTabUI();
       }
-      renderHeader(); renderLegend();
+      renderHeader(); renderLegend(); updateMapCategoryBars();
       setTimeout(function() { if (map) map.invalidateSize(); }, 150);
     }
 
     function setPcView(v) { uiState.pcView = v; closeDetailPanel(); applyModeLayout(); }
     function setPcTab(t) {
       uiState.pcTab = t;
-      ['itinerary', 'food', 'transit', 'checklist'].forEach(function(k) {
+      ['itinerary', 'explore', 'transit', 'checklist'].forEach(function(k) {
         var b = document.getElementById('pc-tab-' + k);
         if (b) b.className = k === t ? 'py-3 text-center border-b-2 border-brand text-brand bg-white font-bold' : 'py-3 text-center border-b-2 border-transparent text-slate-600 font-medium';
       });
+      if (t === 'itinerary' && uiState.mapSoloCategory) {
+        exitSoloCategory(true);
+      } else if (t === 'explore') {
+        var sub = (uiState.exploreSubTab && uiState.exploreSubTab !== 'transit') ? uiState.exploreSubTab : 'mall';
+        uiState.exploreSubTab = sub;
+        focusSoloCategory(sub, { keepActive: true, stayOnPage: true, silent: true });
+      }
       renderPcSidebar();
     }
     function setMobileTab(t) {
       uiState.mobileTab = t;
       if (t !== 'map') closeDetailPanel();
       updateMobileTabUI();
-      if (t === 'map') setTimeout(function() { if (map) map.invalidateSize(); }, 120);
+      if (t === 'map') setTimeout(function() { if (map) { map.invalidateSize(); updateMapCategoryBars(); } }, 120);
     }
     function updateMobileTabUI() {
       var mobPage = document.getElementById('mobile-page-container'), mobOvr = document.getElementById('mobile-map-overlay');
@@ -1795,13 +2075,22 @@
         var b = document.getElementById('mob-nav-' + k);
         if (b) b.className = k === uiState.mobileTab ? 'py-2 flex flex-col items-center justify-center gap-0.5 text-brand font-bold relative' : 'py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative';
       });
-      if (uiState.mobileTab === 'map') { mobPage.classList.add('hidden'); mobOvr.classList.remove('hidden'); }
+      if (uiState.mobileTab === 'map') { mobPage.classList.add('hidden'); mobOvr.classList.remove('hidden'); updateMapCategoryBars(); }
       else { mobOvr.classList.add('hidden'); mobPage.classList.remove('hidden'); renderMobilePage(); }
       updateTodoBadges();
     }
-    function setDayFilter(d) { uiState.dayFilter = d; renderMapMarkers(); if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
-    function setExploreSubTab(s) { uiState.exploreSubTab = s; renderMobilePage(); }
+    function setDayFilter(d) { uiState.mapSoloCategory = null; uiState.dayFilter = d; renderMapMarkers(); if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setExploreSubTab(s) {
+      uiState.exploreSubTab = s;
+      if (uiState.mode === 'pc') {
+        if (s !== 'transit') focusSoloCategory(s, { keepActive: true, stayOnPage: true, silent: true });
+        renderPcSidebar();
+      } else {
+        renderMobilePage();
+      }
+    }
     function setFoodFilter(c) { uiState.foodFilter = c; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setPlaceAreaFilter(a) { uiState.placeAreaFilter = a; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
 
     function getSyncBadgeHtml() {
       if (!uiState.isOnline) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 離線</button>';
@@ -1878,9 +2167,74 @@
       var body = document.getElementById('pc-sidebar-body');
       if (!body) return;
       if (uiState.pcTab === 'itinerary') body.innerHTML = renderItineraryListHtml(false);
-      else if (uiState.pcTab === 'food') body.innerHTML = renderFoodListHtml(false);
+      else if (uiState.pcTab === 'explore') body.innerHTML = renderExplorePanelHtml(false);
       else if (uiState.pcTab === 'transit') body.innerHTML = renderTransitListHtml(false);
       else body.innerHTML = renderChecklistHtml(false);
+    }
+
+    function renderExplorePanelHtml(isMob) {
+      var tabs = [
+        { key: 'mall', label: '🛍️ 商場百貨', count: getSoloCategoryItems('mall').length },
+        { key: 'market', label: '🏮 市場夜市', count: getSoloCategoryItems('market').length },
+        { key: 'attraction', label: '🏛️ 著名景點', count: getSoloCategoryItems('attraction').length },
+        { key: 'snack', label: '🍢 著名小吃', count: getSoloCategoryItems('snack').length },
+        { key: 'food', label: '🍜 美食名店', count: MICHELIN_FOOD.length }
+      ];
+      if (isMob) tabs.push({ key: 'transit', label: '🚇 捷運', count: TRANSIT_GUIDE.length });
+
+      var cur = uiState.exploreSubTab;
+      if (!isMob && cur === 'transit') cur = 'mall';
+      var tabBar = '<div class="grid ' + (isMob ? 'grid-cols-3' : 'grid-cols-3') + ' gap-1.5 bg-slate-200/80 p-1.5 rounded-2xl mb-3 no-select">' +
+        tabs.map(function(t) {
+          var act = cur === t.key;
+          var activeCls = 'bg-white text-brand shadow font-extrabold';
+          if (act && RECOMMEND_CATEGORIES[t.key]) activeCls = RECOMMEND_CATEGORIES[t.key].pillActive + ' font-extrabold';
+          else if (act && t.key === 'food') activeCls = 'bg-amber-500 text-white shadow font-extrabold';
+          else if (act && t.key === 'transit') activeCls = 'bg-emerald-600 text-white shadow font-extrabold';
+          return '<button onclick="setExploreSubTab(\'' + t.key + '\')" class="py-2 px-1.5 rounded-xl text-xs whitespace-nowrap transition ' + (act ? activeCls : 'text-slate-600 font-bold hover:bg-white/60') + '">' + t.label + ' <span class="opacity-80 text-[10px]">' + t.count + '</span></button>';
+        }).join('') + '</div>';
+
+      var content = '';
+      if (cur === 'transit') content = renderTransitListHtml(isMob);
+      else if (cur === 'food') content = renderFoodListHtml(isMob);
+      else content = renderPlaceListHtml(cur, isMob);
+
+      return tabBar + content;
+    }
+
+    function renderPlaceListHtml(cat, isMob) {
+      var meta = RECOMMEND_CATEGORIES[cat];
+      if (!meta) return '';
+      var allItems = getSoloCategoryItems(cat);
+      var areas = ['全部', '曼谷', '北碧/近郊'];
+      var isSoloNow = uiState.mapSoloCategory === cat;
+      var soloBtn = '<button onclick="focusSoloCategory(\'' + cat + '\', { keepActive: true })" class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-sm mb-2 flex items-center justify-center gap-1.5 ' + meta.btnCls + '">' +
+        '<span>🗺️ ' + (isSoloNow ? '已在地圖單獨顯示全部 ' : '在地圖上單獨顯示全部 ') + allItems.length + ' 處【' + meta.label + '】</span>' +
+      '</button>';
+      var bar = '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10">' + soloBtn +
+        '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">' +
+          areas.map(function(a) {
+            var cnt = a === '全部' ? allItems.length : allItems.filter(function(p) { return p.area === a; }).length;
+            return '<button onclick="setPlaceAreaFilter(\'' + a + '\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.placeAreaFilter === a ? meta.pillActive : 'bg-white text-slate-600 border border-slate-200') + '">' + a + ' (' + cnt + ')</button>';
+          }).join('') +
+        '</div></div>';
+
+      var list = uiState.placeAreaFilter === '全部' ? allItems : allItems.filter(function(p) { return p.area === uiState.placeAreaFilter; });
+      return bar + '<div class="space-y-2.5 mt-2">' + list.map(function(p) {
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + meta.badgeCls + '">' + meta.icon + ' ' + escapeHtml(p.badge) + '</span>' +
+            '<span class="text-[11px] text-slate-400 font-semibold">' + escapeHtml(p.area) + '</span>' +
+          '</div>' +
+          '<h4 class="font-bold text-sm mt-1.5 text-slate-900">' + escapeHtml(p.name) + '</h4>' +
+          '<p class="text-xs text-slate-600 mt-1 leading-relaxed">✨ ' + escapeHtml(p.highlight) + '</p>' +
+          (p.hours ? '<p class="text-[11px] text-slate-500 mt-1">🕒 ' + escapeHtml(p.hours) + '</p>' : '') +
+          '<p class="text-[11px] text-slate-500 mt-0.5">🚆 ' + escapeHtml(p.transit) + '</p>' +
+          '<div class="flex gap-2 mt-2.5">' +
+            '<button onclick="focusSoloCategory(\'' + cat + '\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + p.lat + ',' + p.lng + ',15);openDetailPanel(\'place\',\'' + escapeJsStr(p.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-800">🗺️ 地圖</button>' +
+            '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="flex-1 py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加入行程</button>' +
+          '</div></div>';
+      }).join('') + '</div>';
     }
 
     function renderItineraryListHtml(isMob) {
@@ -1917,7 +2271,7 @@
                 '<div class="flex items-center gap-1.5 flex-wrap min-w-0"><span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white" style="background:' + meta.color + '">' + meta.short + ' #' + (i+1) + '</span><span class="text-xs font-semibold text-slate-500">' + escapeHtml(sp.time) + '</span></div>' +
                 '<button onclick="cycleSpotStatus(\'' + escapeJsStr(sp.id) + '\')" class="shrink-0">' + getStatusBadge(sp.status) + '</button>' +
               '</div>' +
-              '<h3 onclick="openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');flyToCoords(' + sp.lat + ',' + sp.lng + ');" class="font-bold text-sm mt-1.5 text-slate-900 cursor-pointer hover:text-brand leading-snug">' + ico + escapeHtml(sp.name) + '</h3>' +
+              '<h3 onclick="exitSoloCategory(true);openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');flyToCoords(' + sp.lat + ',' + sp.lng + ');" class="font-bold text-sm mt-1.5 text-slate-900 cursor-pointer hover:text-brand leading-snug">' + ico + escapeHtml(sp.name) + '</h3>' +
               (sp.transit ? '<p class="text-xs text-slate-500 mt-1 truncate">🚆 ' + escapeHtml(sp.transit) + '</p>' : '') +
               (sp.notes ? '<p class="text-xs text-slate-600 mt-1.5 line-clamp-2 bg-slate-50 p-2 rounded-lg">' + escapeHtml(sp.notes) + '</p>' : '') +
               '<div class="flex items-center justify-between gap-1.5 mt-3 pt-2 border-t border-slate-100 flex-wrap">' +
@@ -1929,7 +2283,7 @@
                 '</div>' +
                 '<div class="flex items-center gap-1.5">' +
                   '<button onclick="openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">✏️ 詳情</button>' +
-                  '<button onclick="flyToCoords(' + sp.lat + ',' + sp.lng + ');openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');" class="px-2.5 py-1 rounded-lg bg-brand text-white text-xs font-bold">📍 定位</button>' +
+                  '<button onclick="exitSoloCategory(true);flyToCoords(' + sp.lat + ',' + sp.lng + ');openDetailPanel(\'spot\',\'' + escapeJsStr(sp.id) + '\');" class="px-2.5 py-1 rounded-lg bg-brand text-white text-xs font-bold">📍 定位</button>' +
                 '</div>' +
               '</div></div></div>';
           return card + (ds[i+1] ? renderTravelConnectorHtml(sp, ds[i+1], i, false) : '');
@@ -1941,8 +2295,13 @@
 
     function renderFoodListHtml(isMob) {
       var cats = ['全部','星級','必比登','人氣名店','北碧順路'];
-      var bar = '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sticky top-0 bg-slate-50/95 py-1 z-10">' +
-        cats.map(function(c) { return '<button onclick="setFoodFilter(\'' + c + '\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.foodFilter === c ? 'bg-amber-500 text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">' + c + '</button>'; }).join('') + '</div>';
+      var isSoloNow = uiState.mapSoloCategory === 'food';
+      var soloBtn = '<button onclick="focusSoloCategory(\'food\', { keepActive: true })" class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-sm mb-2 flex items-center justify-center gap-1.5 bg-amber-500 text-white">' +
+        '<span>🗺️ ' + (isSoloNow ? '已在地圖單獨顯示全部 ' : '在地圖上單獨顯示全部 ') + MICHELIN_FOOD.length + ' 處【米其林與名店美食】</span>' +
+      '</button>';
+      var bar = '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10">' + soloBtn +
+        '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">' +
+        cats.map(function(c) { return '<button onclick="setFoodFilter(\'' + c + '\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.foodFilter === c ? 'bg-amber-500 text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">' + c + '</button>'; }).join('') + '</div></div>';
       var list = uiState.foodFilter === '全部' ? MICHELIN_FOOD : MICHELIN_FOOD.filter(function(f) { return f.type === uiState.foodFilter; });
       return bar + '<div class="space-y-2.5 mt-2">' + list.map(function(f) {
         return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
@@ -1951,7 +2310,7 @@
           '<p class="text-xs text-slate-600 mt-1">🍽️ ' + escapeHtml(f.dish) + '</p>' +
           '<p class="text-xs text-slate-500">🚆 ' + escapeHtml(f.transit) + '</p>' +
           '<div class="flex gap-2 mt-2.5">' +
-            '<button onclick="flyToCoords(' + f.lat + ',' + f.lng + ');openDetailPanel(\'food\',\'' + escapeJsStr(f.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">🗺️ 地圖</button>' +
+            '<button onclick="focusSoloCategory(\'food\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + f.lat + ',' + f.lng + ',15);openDetailPanel(\'food\',\'' + escapeJsStr(f.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">🗺️ 地圖</button>' +
             '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加入</button>' +
           '</div></div>';
       }).join('') + '</div>';
@@ -1963,7 +2322,7 @@
           '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="px-2 py-0.5 rounded text-xs font-extrabold text-white" style="background:' + st.color + '">' + escapeHtml(st.code) + '</span><span class="font-bold text-sm truncate">' + escapeHtml(st.name) + '</span></div><span class="text-[11px] text-slate-400">' + escapeHtml(st.line) + '</span></div>' +
           '<p class="text-xs text-slate-600 mt-1.5"><b>周邊：</b>' + escapeHtml(st.spots) + '</p>' +
           '<p class="text-xs text-teal-700 bg-teal-50 p-2 rounded-lg mt-1.5">💡 ' + escapeHtml(st.tip) + '</p>' +
-          '<div class="flex gap-2 mt-2"><button onclick="flyToCoords(' + st.lat + ',' + st.lng + ',15);openDetailPanel(\'transit\',\'' + escapeJsStr(st.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">📍 定位</button>' +
+          '<div class="flex gap-2 mt-2"><button onclick="exitSoloCategory(true);flyToCoords(' + st.lat + ',' + st.lng + ',15);openDetailPanel(\'transit\',\'' + escapeJsStr(st.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">📍 定位</button>' +
           '<a href="' + getGoogleMapsUrl(st.name + ' Bangkok', st.lat, st.lng) + '" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 rounded-xl bg-brand/10 text-brand text-xs font-bold text-center">🧭 導航</a></div></div>';
       }).join('') + '</div>';
     }
@@ -1988,10 +2347,7 @@
       if (!c) return;
       if (uiState.mobileTab === 'itinerary') { c.innerHTML = '<div class="p-3">' + renderItineraryListHtml(true) + '</div>'; return; }
       if (uiState.mobileTab === 'explore') {
-        c.innerHTML = '<div class="p-3"><div class="grid grid-cols-2 bg-slate-200 p-1 rounded-2xl mb-3 no-select">' +
-          '<button onclick="setExploreSubTab(\'food\')" class="py-2 rounded-xl text-sm font-bold ' + (uiState.exploreSubTab === 'food' ? 'bg-white text-brand shadow' : 'text-slate-600') + '">🍜 25 名店</button>' +
-          '<button onclick="setExploreSubTab(\'transit\')" class="py-2 rounded-xl text-sm font-bold ' + (uiState.exploreSubTab === 'transit' ? 'bg-white text-brand shadow' : 'text-slate-600') + '">🚇 17 捷運</button></div>' +
-          (uiState.exploreSubTab === 'food' ? renderFoodListHtml(true) : renderTransitListHtml(true)) + '</div>';
+        c.innerHTML = '<div class="p-3">' + renderExplorePanelHtml(true) + '</div>';
         return;
       }
       var installed = isStandalone();
@@ -2132,9 +2488,33 @@
       if (type === 'food') {
         var f = MICHELIN_FOOD.find(function(x) { return x.id === id; });
         if (!f) return '';
-        return '<div class="p-4 space-y-3"><div class="flex justify-between items-start"><div><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">' + escapeHtml(f.badge) + '</span><h2 class="font-extrabold text-lg mt-1">' + escapeHtml(f.name) + '</h2></div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>' +
+        return '<div class="p-4 space-y-3"><div class="flex justify-between items-start gap-2"><div><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">🍜 ' + escapeHtml(f.badge) + '</span> <span class="text-xs text-slate-400">' + escapeHtml(f.area + ' · ' + f.price) + '</span><h2 class="font-extrabold text-lg mt-1">' + escapeHtml(f.name) + '</h2></div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<a href="' + getGoogleMapsUrl(f.name + ' Thailand', f.lat, f.lng) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-brand text-white font-bold text-xs text-center">🧭 Google 導航</a>' +
+            '<a href="' + getGoogleSearchUrl(f.name) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs text-center">🖼️ 照片評論</a>' +
+          '</div>' +
           '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm space-y-1"><div><b>必點：</b>' + escapeHtml(f.dish) + '</div><div><b>交通：</b>' + escapeHtml(f.transit) + '</div></div>' +
           '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="w-full touch-btn rounded-xl bg-amber-500 text-white font-extrabold text-sm">＋ 一鍵加入行程</button></div>';
+      }
+      if (type === 'place') {
+        var p = RECOMMEND_PLACES.find(function(x) { return x.id === id; });
+        if (!p) return '';
+        var pm = RECOMMEND_CATEGORIES[p.cat] || RECOMMEND_CATEGORIES.attraction;
+        return '<div class="p-4 space-y-3"><div class="flex justify-between items-start gap-2"><div>' +
+            '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ' + pm.badgeCls + '">' + pm.icon + ' ' + escapeHtml(pm.label + ' · ' + p.badge) + '</span>' +
+            '<span class="text-xs text-slate-400 ml-1.5">' + escapeHtml(p.area) + '</span>' +
+            '<h2 class="font-extrabold text-lg text-slate-900 mt-1.5">' + escapeHtml(p.name) + '</h2>' +
+          '</div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<a href="' + getGoogleMapsUrl(p.name + ' Thailand', p.lat, p.lng) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-brand text-white font-bold text-xs text-center">🧭 Google 導航</a>' +
+            '<a href="' + getGoogleSearchUrl(p.name) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs text-center">🖼️ 照片評論</a>' +
+          '</div>' +
+          '<div class="' + pm.boxCls + ' border rounded-2xl p-3 text-sm space-y-1.5">' +
+            '<div><b>✨ 推薦亮點：</b>' + escapeHtml(p.highlight) + '</div>' +
+            (p.hours ? '<div><b>🕒 營業時間：</b>' + escapeHtml(p.hours) + '</div>' : '') +
+            '<div><b>🚆 交通方式：</b>' + escapeHtml(p.transit) + '</div>' +
+          '</div>' +
+          '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="w-full touch-btn rounded-xl ' + pm.btnCls + ' font-extrabold text-sm">＋ 一鍵加入行程</button></div>';
       }
       if (type === 'transit') {
         var st = TRANSIT_GUIDE.find(function(x) { return x.id === id; });
@@ -2192,6 +2572,30 @@
       var day = Number(document.getElementById('add-food-day').value);
       appState.spots.push({ id: 'sp-' + Date.now(), day: day, name: f.name + '（' + f.badge + '）', lat: f.lat, lng: f.lng, time: '午餐 / 晚餐', status: '已確認', category: '必吃美食', icon: '🍜', transit: f.transit, notes: '必點：' + f.dish, nearbyFood: [], nearbySpots: [] });
       closeModal(); saveState(); renderAll(); showToast('已加入 Day ' + day);
+    }
+    function openAddPlaceModal(placeId) {
+      var p = RECOMMEND_PLACES.find(function(x) { return x.id === placeId; });
+      if (!p) return;
+      var pm = RECOMMEND_CATEGORIES[p.cat] || RECOMMEND_CATEGORIES.attraction;
+      openModal('<h3 class="font-extrabold text-lg mb-2">' + pm.icon + ' 加入' + escapeHtml(pm.label) + '至行程</h3><p class="text-xs text-slate-500 mb-3">' + escapeHtml(p.name) + '</p>' +
+        '<select id="add-place-day" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-3">' +
+        Object.keys(DAY_META).map(function(k) { var d = DAY_META[k]; return '<option value="' + d.day + '">' + d.short + ' ' + d.date + '</option>'; }).join('') + '</select>' +
+        '<div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
+        '<button onclick="confirmAddPlace(\'' + escapeJsStr(p.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">加入</button></div>');
+    }
+    function confirmAddPlace(placeId) {
+      var p = RECOMMEND_PLACES.find(function(x) { return x.id === placeId; });
+      if (!p) return;
+      var pm = RECOMMEND_CATEGORIES[p.cat] || RECOMMEND_CATEGORIES.attraction;
+      var day = Number(document.getElementById('add-place-day').value);
+      appState.spots.push({
+        id: 'sp-' + Date.now(), day: day, name: p.name, lat: p.lat, lng: p.lng,
+        time: pm.defaultTime || '彈性安排', status: '已確認', category: pm.spotCategory,
+        icon: pm.icon, transit: p.transit,
+        notes: (p.hours ? '營業：' + p.hours + '。' : '') + p.highlight,
+        nearbyFood: [], nearbySpots: []
+      });
+      closeModal(); saveState(); renderAll(); showToast('已加入 Day ' + day + '（已同步雲端）');
     }
     function toggleTodo(id) { var c = appState.checklist.find(function(x) { return x.id === id; }); if (c) { c.done = !c.done; saveState(); renderAll(); } }
     function addTodoItem() {
