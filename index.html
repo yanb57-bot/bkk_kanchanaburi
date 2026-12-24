@@ -963,7 +963,7 @@
       foodFilter: '全部',
       placeAreaFilter: '全部',
       mapSoloCategory: null,
-      basemap: 'voyager',
+      basemap: 'osm',
       layers: { food: true, transit: true, routes: true },
       addOnClick: true,
       selectedItem: null,
@@ -1710,7 +1710,7 @@
       uiState.basemap = key;
       if (!map || typeof L === 'undefined') return;
       if (baseLayer) map.removeLayer(baseLayer);
-      var bm = BASEMAPS[key] || BASEMAPS.voyager;
+      var bm = BASEMAPS[key] || BASEMAPS.osm;
       baseLayer = L.tileLayer(bm.url, { attribution: bm.attr, maxZoom: 19 }).addTo(map);
       if (notify) showToast('已切換底圖：' + bm.name);
       if (uiState.mode === 'mobile' && uiState.mobileTab === 'settings') renderMobilePage();
