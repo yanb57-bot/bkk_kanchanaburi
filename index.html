@@ -290,19 +290,22 @@
       </div>
     </main>
 
-    <nav id="mobile-bottom-nav" class="bg-white/95 backdrop-blur border-t border-slate-200 shrink-0 z-[520] grid grid-cols-4 safe-bottom shadow-[0_-2px_12px_rgba(0,0,0,0.06)] no-select">
+    <nav id="mobile-bottom-nav" class="bg-white/95 backdrop-blur border-t border-slate-200 shrink-0 z-[520] grid grid-cols-5 safe-bottom shadow-[0_-2px_12px_rgba(0,0,0,0.06)] no-select">
       <button onclick="setMobileTab('itinerary')" id="mob-nav-itinerary" class="py-2 flex flex-col items-center justify-center gap-0.5 text-brand font-bold relative">
-        <span class="text-xl leading-none">🗓️</span><span class="text-[11px]">行程</span>
+        <span class="text-lg leading-none">🗓️</span><span class="text-[11px]">行程</span>
       </button>
       <button onclick="setMobileTab('map')" id="mob-nav-map" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
-        <span class="text-xl leading-none">🗺️</span><span class="text-[11px]">地圖</span>
+        <span class="text-lg leading-none">🗺️</span><span class="text-[11px]">地圖</span>
       </button>
       <button onclick="setMobileTab('explore')" id="mob-nav-explore" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
-        <span class="text-xl leading-none">✨</span><span class="text-[11px]">探索推薦</span>
+        <span class="text-lg leading-none">✨</span><span class="text-[11px]">探索</span>
+      </button>
+      <button onclick="setMobileTab('todo')" id="mob-nav-todo" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
+        <span class="text-lg leading-none">✅</span><span class="text-[11px]">待辦</span>
+        <span id="mob-todo-badge" class="hidden absolute top-1 right-2.5 bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full leading-4">0</span>
       </button>
       <button onclick="setMobileTab('settings')" id="mob-nav-settings" class="py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
-        <span class="text-xl leading-none">⚙️</span><span class="text-[11px]">設定/待辦</span>
-        <span id="mob-todo-badge" class="hidden absolute top-1 right-4 bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full leading-4">0</span>
+        <span class="text-lg leading-none">⚙️</span><span class="text-[11px]">設定</span>
       </button>
     </nav>
   </div>
@@ -316,6 +319,9 @@
   <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)">
   <input type="file" id="photo-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFilesSelected(event)">
   <input type="file" id="photo-gallery-input" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(event)">
+  <input type="file" id="idea-photo-input" accept="image/*" multiple class="hidden" onchange="handleIdeaFilesSelected(event, 'image')">
+  <input type="file" id="idea-audio-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm" class="hidden" onchange="handleIdeaFilesSelected(event, 'audio')">
+  <input type="file" id="idea-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.zip,application/pdf,text/*" class="hidden" onchange="handleIdeaFilesSelected(event, 'doc')">
 
   <script>
     // =========================================================================
@@ -740,6 +746,33 @@
       { id: 'ck-11', text: 'Cross Vibe Bangkok Sukhumvit 入住 1 晚（1/27–1/28）', done: false }
     ];
 
+    const DEFAULT_SHOPPING = [
+      { id: 'sh-1', name: '五塔標行軍散', place: 'On Nut Big C Extra / 藥局', qty: '數罐', owner: '全員', note: '腸胃保健必買', done: false },
+      { id: 'sh-2', name: '手標泰式紅茶 ChaTraMue（紅標／金標）', place: 'Big C / 7-11', qty: '2–3 罐', owner: '全員', note: '經典伴手禮', done: false },
+      { id: 'sh-3', name: '小老闆海苔 / 魷魚片 / 皇家牛乳片', place: 'Big C / 7-11', qty: '數包', owner: '全員', note: '零食伴手禮', done: false },
+      { id: 'sh-4', name: '唐人街源順白胡椒粉', place: '唐人街源順老店', qty: '2 罐', owner: '全員', note: 'Day 2 方案 B', done: false },
+      { id: 'sh-5', name: '泰國薄荷鼻通 Poy-Sian / 青草藥膏', place: '7-11 / Boots / 藥局', qty: '1 排', owner: '全員', note: '提神防蚊止癢', done: false },
+      { id: 'sh-6', name: '泰國香氛擴香／護手霜（Karmakamet / Panpuri）', place: 'CentralWorld / ICONSIAM', qty: '1 組', owner: '全員', note: '質感伴手禮', done: false }
+    ];
+
+    const PACKING_CATEGORIES = ['📄 證件金融', '🔌 3C電力', '👕 衣物防曬', '💊 藥品衛生', '🎒 其他小物'];
+
+    const DEFAULT_PACKING = [
+      { id: 'pk-1', cat: '📄 證件金融', name: '護照正本（效期 6 個月以上）＋影本／拍照備份', done: false },
+      { id: 'pk-2', cat: '📄 證件金融', name: '電子機票、飯店訂房憑證、包車確認單', done: false },
+      { id: 'pk-3', cat: '📄 證件金融', name: '泰銖現金（每人建議帶足小鈔）＋海外回饋信用卡', done: false },
+      { id: 'pk-4', cat: '📄 證件金融', name: '旅平險＋不便險保單（電子檔備存）', done: false },
+      { id: 'pk-5', cat: '🔌 3C電力', name: '泰國 eSIM / 上網 SIM 卡（出發前確認開通）', done: false },
+      { id: 'pk-6', cat: '🔌 3C電力', name: '行動電源（限隨身手提，勿託運）＋充電線／多孔頭', done: false },
+      { id: 'pk-7', cat: '👕 衣物防曬', name: '透氣夏裝＋過膝長褲／薄外套（進寺廟＆防車內冷氣）', done: false },
+      { id: 'pk-8', cat: '👕 衣物防曬', name: '好走球鞋＋防水涼鞋／泳衣（北碧愛侶灣瀑布必備）', done: false },
+      { id: 'pk-9', cat: '👕 衣物防曬', name: '高係數防曬乳、太陽眼鏡、遮陽帽、輕便折疊傘', done: false },
+      { id: 'pk-10', cat: '💊 藥品衛生', name: '防蚊液（北碧自然區＆瀑布超重要！）', done: false },
+      { id: 'pk-11', cat: '💊 藥品衛生', name: '個人常備藥、腸胃藥、暈車藥（北碧包車山路）', done: false },
+      { id: 'pk-12', cat: '💊 藥品衛生', name: '牙刷牙膏、個人保養品、濕紙巾、酒精噴霧', done: false },
+      { id: 'pk-13', cat: '🎒 其他小物', name: '摺疊購物袋（掃 Big C 必備）、行李秤、輕便雨衣', done: false }
+    ];
+
     var SPOT_CATEGORIES = [
       '景點', '必吃美食', '景觀咖啡', '住宿', '度假村住宿',
       '市集購物', '在地夜市', '寺廟古蹟', '自然景觀', '動物體驗',
@@ -901,12 +934,23 @@
     var TRAVEL_PREF_KEY = 'bkk_kan_travel_prefs_v1';
     var PENDING_SYNC_KEY = 'bkk_kan_pending_sync_v1';
     var PHOTO_CFG_KEY = 'bkk_kan_photo_cfg_v1';
+    var NICKNAME_KEY = 'bkk_kan_nickname_v1';
 
-    var appState = {
-      spots: JSON.parse(JSON.stringify(DEFAULT_SPOTS)),
-      checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
-      updatedAt: Date.now()
-    };
+    function cloneDefaultList(arr) { return JSON.parse(JSON.stringify(arr)); }
+
+    function normalizeAppState(raw, fallback) {
+      var fb = fallback || {};
+      return {
+        spots: (raw && Array.isArray(raw.spots)) ? raw.spots : (Array.isArray(fb.spots) ? fb.spots : cloneDefaultList(DEFAULT_SPOTS)),
+        checklist: (raw && Array.isArray(raw.checklist)) ? raw.checklist : (Array.isArray(fb.checklist) ? fb.checklist : cloneDefaultList(DEFAULT_CHECKLIST)),
+        shopping: (raw && Array.isArray(raw.shopping)) ? raw.shopping : (Array.isArray(fb.shopping) ? fb.shopping : cloneDefaultList(DEFAULT_SHOPPING)),
+        packing: (raw && Array.isArray(raw.packing)) ? raw.packing : (Array.isArray(fb.packing) ? fb.packing : cloneDefaultList(DEFAULT_PACKING)),
+        discussions: (raw && Array.isArray(raw.discussions)) ? raw.discussions : (Array.isArray(fb.discussions) ? fb.discussions : []),
+        updatedAt: (raw && raw.updatedAt) ? raw.updatedAt : Date.now()
+      };
+    }
+
+    var appState = normalizeAppState(null);
 
     var travelState = {
       traffic: 'normal',
@@ -975,9 +1019,14 @@
     var uiState = {
       mode: safeGet(MODE_KEY, window.innerWidth < 768 ? 'mobile' : 'pc'),
       pcView: 'map',
-      pcTab: initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : (initTab === 'settings' ? 'checklist' : 'itinerary'),
-      mobileTab: ['itinerary', 'map', 'explore', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary',
+      pcTab: initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : ((initTab === 'todo' || initTab === 'settings') ? 'checklist' : 'itinerary'),
+      mobileTab: ['itinerary', 'map', 'explore', 'todo', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary',
       exploreSubTab: validExploreSub.indexOf(initSub) >= 0 ? initSub : 'food',
+      todoSubTab: 'todos',
+      ideaFilter: 'all',
+      shopFilter: 'all',
+      packFilter: 'all',
+      myName: safeGet(NICKNAME_KEY, '') || '',
       dayFilter: 'all',
       foodFilter: '全部',
       placeAreaFilter: '全部',
@@ -995,12 +1044,14 @@
 
     function loadInitialState() {
       if (window.__INITIAL_EMBEDDED_STATE__ && Array.isArray(window.__INITIAL_EMBEDDED_STATE__.spots)) {
-        appState = window.__INITIAL_EMBEDDED_STATE__;
+        appState = normalizeAppState(window.__INITIAL_EMBEDDED_STATE__);
         return;
       }
       try {
         var saved = JSON.parse(safeGet(STORAGE_KEY, 'null'));
-        if (saved && Array.isArray(saved.spots) && Array.isArray(saved.checklist)) appState = saved;
+        if (saved && Array.isArray(saved.spots) && Array.isArray(saved.checklist)) {
+          appState = normalizeAppState(saved);
+        }
       } catch (e) {}
     }
 
@@ -1187,11 +1238,11 @@
               refreshSyncUi();
               return;
             }
-            // Do not steal focus while typing in detail panel
+            // Do not steal focus while typing in detail panel or discussion composer
             var ae = document.activeElement;
             var typingInForm = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
             isRemoteUpdate = true;
-            appState = { spots: data.spots, checklist: data.checklist, updatedAt: data.updatedAt || Date.now() };
+            appState = normalizeAppState(data, appState);
             safeSet(STORAGE_KEY, JSON.stringify(appState));
             uiState.syncStatus = 'synced';
             uiState.syncError = null;
@@ -1239,6 +1290,9 @@
       var payload = JSON.parse(JSON.stringify({
         spots: appState.spots,
         checklist: appState.checklist,
+        shopping: appState.shopping || [],
+        packing: appState.packing || [],
+        discussions: appState.discussions || [],
         updatedAt: appState.updatedAt || Date.now()
       }));
       fbMod.setDoc(docRef, payload).then(function() {
@@ -1255,6 +1309,122 @@
         safeSet(PENDING_SYNC_KEY, '1');
         refreshSyncUi();
       });
+    }
+
+    // Attachment storage: sibling Firestore doc per file (stays well under 1MB main doc limit) + IndexedDB local cache
+    var attMemCache = {};
+    var attDbPromise = null;
+    function openAttDb() {
+      if (attDbPromise) return attDbPromise;
+      if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+      attDbPromise = new Promise(function(resolve) {
+        try {
+          var req = indexedDB.open('bkk_kan_att_db_v1', 1);
+          req.onupgradeneeded = function(e) {
+            var db = e.target.result;
+            if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'id' });
+          };
+          req.onsuccess = function(e) { resolve(e.target.result); };
+          req.onerror = function() { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+      return attDbPromise;
+    }
+    function idbPutAtt(id, dataUrl) {
+      attMemCache[id] = dataUrl;
+      return openAttDb().then(function(db) {
+        if (!db) return;
+        return new Promise(function(resolve) {
+          try {
+            var tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').put({ id: id, dataUrl: dataUrl, savedAt: Date.now() });
+            tx.oncomplete = function() { resolve(); };
+            tx.onerror = function() { resolve(); };
+          } catch (e) { resolve(); }
+        });
+      });
+    }
+    function idbGetAtt(id) {
+      if (attMemCache[id]) return Promise.resolve(attMemCache[id]);
+      return openAttDb().then(function(db) {
+        if (!db) return null;
+        return new Promise(function(resolve) {
+          try {
+            var tx = db.transaction('files', 'readonly');
+            var req = tx.objectStore('files').get(id);
+            req.onsuccess = function() {
+              var v = req.result && req.result.dataUrl ? req.result.dataUrl : null;
+              if (v) attMemCache[id] = v;
+              resolve(v);
+            };
+            req.onerror = function() { resolve(null); };
+          } catch (e) { resolve(null); }
+        });
+      });
+    }
+    function idbDelAtt(id) {
+      delete attMemCache[id];
+      return openAttDb().then(function(db) {
+        if (!db) return;
+        return new Promise(function(resolve) {
+          try {
+            var tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').delete(id);
+            tx.oncomplete = function() { resolve(); };
+            tx.onerror = function() { resolve(); };
+          } catch (e) { resolve(); }
+        });
+      });
+    }
+    function getAttDocId(attId) {
+      return uiState.roomId + '__att_' + attId;
+    }
+    function saveAttachmentData(attMeta, dataUrl) {
+      var attId = attMeta.id;
+      return idbPutAtt(attId, dataUrl).then(function() {
+        if (!fbDb || !fbMod || !navigator.onLine) return false;
+        var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', getAttDocId(attId));
+        return fbMod.setDoc(docRef, {
+          name: attMeta.name,
+          mime: attMeta.mime,
+          kind: attMeta.kind,
+          size: attMeta.size,
+          dataUrl: dataUrl,
+          createdAt: Date.now()
+        }).then(function() { return true; }).catch(function(err) {
+          console.error('[CloudSync] saveAttachment error:', err);
+          return false;
+        });
+      });
+    }
+    function fetchAttachmentData(attId, docId) {
+      return idbGetAtt(attId).then(function(local) {
+        if (local) return local;
+        if (!fbDb || !fbMod || !fbMod.getDoc) return null;
+        var targetDocId = docId || getAttDocId(attId);
+        var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', targetDocId);
+        return fbMod.getDoc(docRef).then(function(snap) {
+          if (snap && snap.exists()) {
+            var d = snap.data();
+            if (d && d.dataUrl) {
+              idbPutAtt(attId, d.dataUrl);
+              return d.dataUrl;
+            }
+          }
+          return null;
+        }).catch(function(err) {
+          console.error('[CloudSync] fetchAttachment error:', err);
+          return null;
+        });
+      });
+    }
+    function deleteAttachmentData(attId, docId) {
+      idbDelAtt(attId);
+      if (fbDb && fbMod && fbMod.deleteDoc) {
+        var targetDocId = docId || getAttDocId(attId);
+        var docRef = fbMod.doc(fbDb, 'artifacts', activeAppId, 'public', 'data', 'bkk_kan_trips', targetDocId);
+        fbMod.deleteDoc(docRef).catch(function() {});
+      }
     }
 
     function retryCloudSync() {
@@ -2090,7 +2260,7 @@
     }
     function updateMobileTabUI() {
       var mobPage = document.getElementById('mobile-page-container'), mobOvr = document.getElementById('mobile-map-overlay');
-      ['itinerary', 'map', 'explore', 'settings'].forEach(function(k) {
+      ['itinerary', 'map', 'explore', 'todo', 'settings'].forEach(function(k) {
         var b = document.getElementById('mob-nav-' + k);
         if (b) b.className = k === uiState.mobileTab ? 'py-2 flex flex-col items-center justify-center gap-0.5 text-brand font-bold relative' : 'py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative';
       });
@@ -2110,6 +2280,10 @@
     }
     function setFoodFilter(c) { uiState.foodFilter = c; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
     function setPlaceAreaFilter(a) { uiState.placeAreaFilter = a; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setTodoSubTab(s) { uiState.todoSubTab = s; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setIdeaFilter(f) { uiState.ideaFilter = f; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setShopFilter(f) { uiState.shopFilter = f; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
+    function setPackFilter(f) { uiState.packFilter = f; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
 
     function getSyncBadgeHtml() {
       if (!uiState.isOnline) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 離線</button>';
@@ -2346,19 +2520,328 @@
       }).join('') + '</div>';
     }
 
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      var m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function extractUrlsFromText(text) {
+      if (!text) return [];
+      var m = String(text).match(/https?:\/\/[A-Za-z0-9\-._~:/?#\[\]@!$&'*+,;=%]+/gi);
+      if (!m) return [];
+      var seen = {}, out = [];
+      m.forEach(function(u) {
+        var clean = u.replace(/[.,;!?)\]]+$/, '');
+        if (clean && !seen[clean]) { seen[clean] = true; out.push(clean); }
+      });
+      return out;
+    }
+
+    function formatFileSize(bytes) {
+      var n = Number(bytes || 0);
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+      return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function getAuthorColor(name) {
+      var palette = ['#0f766e', '#4f46e5', '#db2777', '#d97706', '#0284c7', '#7c3aed', '#059669', '#e11d48'];
+      var s = String(name || '旅伴'), h = 0;
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+      return palette[Math.abs(h) % palette.length];
+    }
+
+    function formatShortTime(ts) {
+      if (!ts) return '';
+      var d = new Date(ts);
+      var mm = d.getMonth() + 1, dd = d.getDate();
+      var hh = d.getHours(), mi = d.getMinutes();
+      return mm + '/' + dd + ' ' + (hh < 10 ? '0' : '') + hh + ':' + (mi < 10 ? '0' : '') + mi;
+    }
+
+    var ideaDraft = { text: '', link: '', attachments: [] };
+    var ideaMediaRecorder = null, ideaAudioChunks = [], ideaRecTimer = null, ideaRecSec = 0, ideaRecStream = null;
+
     function renderChecklistHtml() {
-      var total = appState.checklist.length, done = appState.checklist.filter(function(c) { return c.done; }).length;
+      var todoRem = (appState.checklist || []).filter(function(c) { return !c.done; }).length;
+      var ideaCnt = (appState.discussions || []).length;
+      var shopRem = (appState.shopping || []).filter(function(s) { return !s.done; }).length;
+      var packRem = (appState.packing || []).filter(function(p) { return !p.done; }).length;
+      var cur = uiState.todoSubTab || 'todos';
+      var tabs = [
+        { key: 'todos', icon: '✅', label: '待辦', badge: todoRem, activeCls: 'bg-brand text-white shadow' },
+        { key: 'ideas', icon: '💬', label: '旅伴討論', badge: ideaCnt, activeCls: 'bg-indigo-600 text-white shadow' },
+        { key: 'shopping', icon: '🛍️', label: '購買清單', badge: shopRem, activeCls: 'bg-pink-600 text-white shadow' },
+        { key: 'packing', icon: '🎒', label: '行前必備', badge: packRem, activeCls: 'bg-amber-600 text-white shadow' }
+      ];
+      var subBar = '<div class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur pb-2 pt-0.5 no-select">' +
+        '<div class="grid grid-cols-4 gap-1 bg-slate-200/80 p-1 rounded-2xl">' +
+          tabs.map(function(t) {
+            var act = cur === t.key;
+            return '<button onclick="setTodoSubTab(\'' + t.key + '\')" class="py-2 px-1 rounded-xl text-[11px] font-bold transition flex flex-col items-center justify-center gap-0.5 ' + (act ? t.activeCls : 'text-slate-600 hover:bg-white/60') + '">' +
+              '<span class="text-sm leading-none">' + t.icon + '</span>' +
+              '<span class="leading-tight whitespace-nowrap">' + t.label + (t.badge > 0 ? ' <span class="opacity-85">(' + t.badge + ')</span>' : '') + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div></div>';
+
+      var body = '';
+      if (cur === 'ideas') body = renderIdeasSubHtml();
+      else if (cur === 'shopping') body = renderShoppingSubHtml();
+      else if (cur === 'packing') body = renderPackingSubHtml();
+      else body = renderTodosSubHtml();
+
+      setTimeout(function() { if (uiState.todoSubTab === 'ideas') hydrateDiscussionAttachments(); }, 30);
+      return subBar + body;
+    }
+
+    function renderTodosSubHtml() {
+      var list = appState.checklist || [];
+      var total = list.length, done = list.filter(function(c) { return c.done; }).length;
       var pct = total ? Math.round((done / total) * 100) : 0;
       return '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm mb-3">' +
         '<div class="flex items-center justify-between text-sm font-bold"><span>✅ 待確認與行前追蹤</span><span class="text-brand">' + done + ' / ' + total + ' (' + pct + '%)</span></div>' +
-        '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-2"><div class="h-full bg-brand" style="width:' + pct + '%"></div></div>' +
-        '<div class="flex gap-2 mt-3"><input id="new-todo-input" type="text" placeholder="新增待辦項目…" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none" onkeydown="if(event.key===\'Enter\') addTodoItem()"><button onclick="addTodoItem()" class="px-3.5 py-2 rounded-xl bg-brand text-white font-bold text-xs">＋新增</button></div>' +
-      '</div><div class="space-y-2">' + appState.checklist.map(function(item) {
+        '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-2"><div class="h-full bg-brand transition-all" style="width:' + pct + '%"></div></div>' +
+        '<div class="flex gap-2 mt-3"><input id="new-todo-input" type="text" placeholder="新增待辦項目（自動同步給旅伴）…" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-brand" onkeydown="if(event.key===\'Enter\') addTodoItem()"><button onclick="addTodoItem()" class="px-3.5 py-2 rounded-xl bg-brand text-white font-bold text-xs shrink-0">＋新增</button></div>' +
+      '</div><div class="space-y-2">' + list.map(function(item) {
         return '<div class="bg-white rounded-xl border border-slate-200 p-3 flex items-start gap-3">' +
           '<input type="checkbox" ' + (item.done ? 'checked' : '') + ' onchange="toggleTodo(\'' + escapeJsStr(item.id) + '\')" class="w-5 h-5 mt-0.5 accent-teal-600 shrink-0">' +
           '<span onclick="toggleTodo(\'' + escapeJsStr(item.id) + '\')" class="flex-1 text-xs leading-relaxed cursor-pointer ' + (item.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium') + '">' + escapeHtml(item.text) + '</span>' +
           '<button onclick="deleteTodo(\'' + escapeJsStr(item.id) + '\')" class="text-slate-300 hover:text-rose-500 text-xs">✕</button></div>';
       }).join('') + '</div>';
+    }
+
+    function renderIdeasSubHtml() {
+      var myName = uiState.myName || '旅伴';
+      var isRec = !!(ideaMediaRecorder && ideaMediaRecorder.state === 'recording');
+      var draftAttHtml = ideaDraft.attachments.length ? (
+        '<div class="flex flex-wrap gap-1.5 pt-1">' + ideaDraft.attachments.map(function(a, idx) {
+          var ico = a.kind === 'image' ? '🖼️' : (a.kind === 'audio' ? '🎵' : '📄');
+          return '<div class="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-lg px-2 py-1 text-[11px] max-w-full">' +
+            (a.kind === 'image' && a.dataUrl ? '<img src="' + a.dataUrl + '" class="w-6 h-6 rounded object-cover shrink-0">' : '<span>' + ico + '</span>') +
+            '<span class="truncate max-w-[140px] font-medium">' + escapeHtml(a.name) + '</span>' +
+            '<span class="text-[10px] text-indigo-500 shrink-0">' + formatFileSize(a.size) + '</span>' +
+            '<button onclick="removeDraftAttachment(' + idx + ')" class="text-rose-500 font-bold ml-0.5">✕</button>' +
+          '</div>';
+        }).join('') + '</div>'
+      ) : '';
+
+      var composer = '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm mb-3 space-y-2.5">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">' +
+            '<span class="w-6 h-6 rounded-full text-white text-[11px] font-extrabold inline-flex items-center justify-center" style="background:' + getAuthorColor(myName) + '">' + escapeHtml(myName.slice(0, 1)) + '</span>' +
+            '<span>發話暱稱：<b>' + escapeHtml(myName) + '</b></span>' +
+          '</div>' +
+          '<button onclick="openNicknameModal()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✏️ 改暱稱</button>' +
+        '</div>' +
+        '<textarea id="idea-text-in" rows="3" oninput="ideaDraft.text=this.value" placeholder="丟進想法、想去的餐廳／景點、投票討論，或直接貼上網頁／YouTube 連結…" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs outline-none focus:border-indigo-500">' + escapeHtml(ideaDraft.text) + '</textarea>' +
+        '<input id="idea-link-in" type="url" value="' + escapeHtml(ideaDraft.link) + '" oninput="ideaDraft.link=this.value" placeholder="🔗 選填：貼上網頁或 YouTube 連結（https://…）" class="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500 focus:bg-white">' +
+        draftAttHtml +
+        '<div class="flex items-center justify-between gap-1.5 flex-wrap pt-1">' +
+          '<div class="flex items-center gap-1 flex-wrap">' +
+            '<button type="button" onclick="document.getElementById(\'idea-photo-input\').click()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">🖼️ 照片</button>' +
+            '<button type="button" id="idea-rec-btn" onclick="toggleIdeaVoiceRecord()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold ' + (isRec ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-100 hover:bg-slate-200 text-slate-700') + '">' + (isRec ? ('⏹️ 停止 0:' + (ideaRecSec < 10 ? '0' : '') + ideaRecSec) : '🎙️ 錄音') + '</button>' +
+            '<button type="button" onclick="document.getElementById(\'idea-audio-input\').click()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">🎵 音檔</button>' +
+            '<button type="button" onclick="document.getElementById(\'idea-doc-input\').click()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📄 文件</button>' +
+          '</div>' +
+          '<button type="button" onclick="publishIdeaPost()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">🚀 發布</button>' +
+        '</div>' +
+      '</div>';
+
+      var filters = [
+        { k: 'all', l: '全部' },
+        { k: 'image', l: '🖼️ 照片' },
+        { k: 'audio', l: '🎵 音檔' },
+        { k: 'doc', l: '📄 文件' },
+        { k: 'link', l: '🔗 連結/YT' }
+      ];
+      var filterBar = '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2">' +
+        filters.map(function(f) {
+          return '<button onclick="setIdeaFilter(\'' + f.k + '\')" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ' + (uiState.ideaFilter === f.k ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200') + '">' + f.l + '</button>';
+        }).join('') + '</div>';
+
+      var posts = (appState.discussions || []).filter(function(p) {
+        if (uiState.ideaFilter === 'all') return true;
+        if (uiState.ideaFilter === 'link') return p.links && p.links.length > 0;
+        return (p.attachments || []).some(function(a) { return a.kind === uiState.ideaFilter; });
+      });
+
+      var listHtml = posts.length ? posts.map(function(p) {
+        var author = p.author || '旅伴';
+        var textHtml = p.text ? '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(p.text) + '</div>' : '';
+
+        var linksHtml = (p.links || []).map(function(lk) {
+          var url = lk.url || '';
+          var ytId = lk.ytId || extractYouTubeId(url);
+          if (ytId) {
+            return '<div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-900">' +
+              '<div class="relative cursor-pointer" onclick="openYoutubeModal(\'' + escapeJsStr(ytId) + '\',\'' + escapeJsStr(url) + '\')">' +
+                '<img src="https://i.ytimg.com/vi/' + escapeHtml(ytId) + '/hqdefault.jpg" alt="YouTube" class="w-full h-40 object-cover opacity-90">' +
+                '<div class="absolute inset-0 flex items-center justify-center"><span class="w-12 h-12 rounded-full bg-rose-600/95 text-white text-lg flex items-center justify-center shadow-xl">▶</span></div>' +
+              '</div>' +
+              '<div class="px-3 py-2 bg-slate-50 flex items-center justify-between gap-2 text-[11px]">' +
+                '<span class="font-bold text-rose-600 truncate">▶️ YouTube 影片</span>' +
+                '<div class="flex gap-1.5 shrink-0">' +
+                  '<button onclick="openYoutubeModal(\'' + escapeJsStr(ytId) + '\',\'' + escapeJsStr(url) + '\')" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">站內播放</button>' +
+                  '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold">開啟</a>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          }
+          var host = url;
+          try { host = new URL(url).hostname; } catch (e) {}
+          return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl px-3 py-2 text-xs text-sky-900">' +
+            '<span class="text-base shrink-0">🔗</span>' +
+            '<div class="min-w-0 flex-1"><div class="font-bold truncate">' + escapeHtml(host) + '</div><div class="text-[10px] text-sky-700 truncate">' + escapeHtml(url) + '</div></div>' +
+            '<span class="text-[11px] font-bold text-sky-700 shrink-0">開啟 ↗</span>' +
+          '</a>';
+        }).join('');
+
+        var attsHtml = (p.attachments || []).map(function(a) {
+          var cached = attMemCache[a.id] || '';
+          if (a.kind === 'image') {
+            return '<div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">' +
+              '<img data-att-id="' + escapeHtml(a.id) + '" data-att-doc="' + escapeHtml(a.docId || '') + '" data-att-kind="image" ' + (cached ? 'src="' + cached + '"' : '') + ' onclick="openIdeaImageModal(\'' + escapeJsStr(a.id) + '\',\'' + escapeJsStr(a.docId || '') + '\',\'' + escapeJsStr(a.name) + '\')" alt="' + escapeHtml(a.name) + '" class="w-full max-h-60 object-cover cursor-pointer ' + (cached ? '' : 'min-h-[84px]') + '">' +
+              '<div class="px-2.5 py-1 bg-slate-50 text-[10px] text-slate-500 flex justify-between"><span class="truncate">🖼️ ' + escapeHtml(a.name) + '</span><span>' + formatFileSize(a.size) + '</span></div>' +
+            '</div>';
+          }
+          if (a.kind === 'audio') {
+            return '<div class="bg-violet-50 border border-violet-200 rounded-xl p-2.5 space-y-1.5">' +
+              '<div class="flex items-center justify-between text-[11px] font-bold text-violet-900"><span class="truncate">🎵 ' + escapeHtml(a.name) + '</span><span class="text-[10px] text-violet-600 shrink-0">' + formatFileSize(a.size) + '</span></div>' +
+              '<audio controls preload="metadata" data-att-id="' + escapeHtml(a.id) + '" data-att-doc="' + escapeHtml(a.docId || '') + '" data-att-kind="audio" ' + (cached ? 'src="' + cached + '"' : '') + ' class="w-full h-9"></audio>' +
+            '</div>';
+          }
+          return '<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0 flex items-center gap-2"><span class="text-lg shrink-0">📄</span><div class="min-w-0"><div class="text-xs font-bold text-amber-950 truncate">' + escapeHtml(a.name) + '</div><div class="text-[10px] text-amber-700">' + formatFileSize(a.size) + '</div></div></div>' +
+            '<button onclick="downloadIdeaAttachment(\'' + escapeJsStr(a.id) + '\',\'' + escapeJsStr(a.docId || '') + '\',\'' + escapeJsStr(a.name) + '\')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-bold shrink-0">📥 開啟/下載</button>' +
+          '</div>';
+        }).join('');
+
+        var likes = Array.isArray(p.likes) ? p.likes : [];
+        var likedByMe = likes.indexOf(myName) >= 0;
+        var replies = Array.isArray(p.replies) ? p.replies : [];
+        var repliesHtml = replies.length ? (
+          '<div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 border border-slate-100">' +
+            replies.map(function(rp) {
+              return '<div class="text-[11px] leading-relaxed"><span class="font-extrabold text-slate-800">' + escapeHtml(rp.author || '旅伴') + '</span> <span class="text-[10px] text-slate-400">' + formatShortTime(rp.createdAt) + '</span><div class="text-slate-700 break-words">' + escapeHtml(rp.text) + '</div></div>';
+            }).join('') +
+          '</div>'
+        ) : '';
+
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2.5">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="w-7 h-7 rounded-full text-white text-xs font-extrabold inline-flex items-center justify-center shrink-0" style="background:' + getAuthorColor(author) + '">' + escapeHtml(author.slice(0, 1)) + '</span>' +
+              '<div class="min-w-0"><div class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(author) + '</div><div class="text-[10px] text-slate-400">' + formatShortTime(p.createdAt) + '</div></div>' +
+            '</div>' +
+            '<button onclick="deleteIdeaPost(\'' + escapeJsStr(p.id) + '\')" class="text-slate-300 hover:text-rose-500 text-xs px-1">🗑️</button>' +
+          '</div>' +
+          textHtml +
+          (linksHtml ? '<div class="space-y-2">' + linksHtml + '</div>' : '') +
+          (attsHtml ? '<div class="space-y-2">' + attsHtml + '</div>' : '') +
+          '<div class="flex items-center gap-2 pt-1 border-t border-slate-100">' +
+            '<button onclick="toggleIdeaLike(\'' + escapeJsStr(p.id) + '\')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ' + (likedByMe ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600') + '">👍 ' + (likes.length || '讚') + '</button>' +
+            '<span class="text-[11px] text-slate-400">💬 ' + replies.length + ' 則回覆</span>' +
+          '</div>' +
+          repliesHtml +
+          '<div class="flex gap-1.5">' +
+            '<input id="reply-in-' + escapeHtml(p.id) + '" type="text" placeholder="留言回覆旅伴…" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500 focus:bg-white" onkeydown="if(event.key===\'Enter\') addIdeaReply(\'' + escapeJsStr(p.id) + '\')">' +
+            '<button onclick="addIdeaReply(\'' + escapeJsStr(p.id) + '\')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-[11px] font-bold shrink-0">回覆</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">💬 還沒有討論貼文，快丟進你的第一個想法、照片、錄音、文件或 YouTube 影片給旅伴吧！</div>';
+
+      return composer + filterBar + '<div class="space-y-3">' + listHtml + '</div>';
+    }
+
+    function renderShoppingSubHtml() {
+      var all = appState.shopping || [];
+      var total = all.length, done = all.filter(function(s) { return s.done; }).length;
+      var pct = total ? Math.round((done / total) * 100) : 0;
+      var list = all.filter(function(s) {
+        if (uiState.shopFilter === 'todo') return !s.done;
+        if (uiState.shopFilter === 'done') return s.done;
+        return true;
+      });
+      return '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm mb-3 space-y-2.5">' +
+        '<div class="flex items-center justify-between text-sm font-bold"><span>🛍️ 必買伴手禮與購物清單</span><span class="text-pink-600">已買 ' + done + ' / ' + total + ' (' + pct + '%)</span></div>' +
+        '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-pink-600 transition-all" style="width:' + pct + '%"></div></div>' +
+        '<div class="space-y-2 pt-1">' +
+          '<input id="new-shop-name" type="text" placeholder="品項名稱（如：五塔標行軍散、泰奶、伴手禮…）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-pink-500" onkeydown="if(event.key===\'Enter\') addShoppingItem()">' +
+          '<div class="grid grid-cols-3 gap-1.5">' +
+            '<input id="new-shop-place" type="text" placeholder="地點（Big C）" class="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white">' +
+            '<input id="new-shop-qty" type="text" placeholder="數量／預算" class="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white">' +
+            '<input id="new-shop-owner" type="text" value="' + escapeHtml(uiState.myName || '全員') + '" placeholder="誰要買" class="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white">' +
+          '</div>' +
+          '<button onclick="addShoppingItem()" class="w-full py-2 rounded-xl bg-pink-600 text-white font-bold text-xs">＋ 加入購買清單</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="flex gap-1.5 mb-2">' +
+        [['all','全部 (' + total + ')'], ['todo','未買 (' + (total - done) + ')'], ['done','已買 (' + done + ')']].map(function(f) {
+          return '<button onclick="setShopFilter(\'' + f[0] + '\')" class="px-3 py-1 rounded-full text-[11px] font-bold ' + (uiState.shopFilter === f[0] ? 'bg-pink-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200') + '">' + f[1] + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="space-y-2">' + (list.length ? list.map(function(item) {
+        return '<div class="bg-white rounded-xl border border-slate-200 p-3 flex items-start gap-3">' +
+          '<input type="checkbox" ' + (item.done ? 'checked' : '') + ' onchange="toggleShoppingItem(\'' + escapeJsStr(item.id) + '\')" class="w-5 h-5 mt-0.5 accent-pink-600 shrink-0">' +
+          '<div onclick="toggleShoppingItem(\'' + escapeJsStr(item.id) + '\')" class="flex-1 min-w-0 cursor-pointer">' +
+            '<div class="text-xs font-bold leading-snug ' + (item.done ? 'line-through text-slate-400' : 'text-slate-900') + '">' + escapeHtml(item.name) + '</div>' +
+            '<div class="flex flex-wrap gap-1.5 mt-1 text-[10px]">' +
+              (item.place ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">📍 ' + escapeHtml(item.place) + '</span>' : '') +
+              (item.qty ? '<span class="px-1.5 py-0.5 rounded bg-pink-50 text-pink-700 font-bold">' + escapeHtml(item.qty) + '</span>' : '') +
+              (item.owner ? '<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 font-bold">👤 ' + escapeHtml(item.owner) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<button onclick="deleteShoppingItem(\'' + escapeJsStr(item.id) + '\')" class="text-slate-300 hover:text-rose-500 text-xs">✕</button>' +
+        '</div>';
+      }).join('') : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-400">此篩選下尚無購買項目</div>') + '</div>';
+    }
+
+    function renderPackingSubHtml() {
+      var all = appState.packing || [];
+      var total = all.length, done = all.filter(function(p) { return p.done; }).length;
+      var pct = total ? Math.round((done / total) * 100) : 0;
+      var filtered = all.filter(function(p) {
+        if (uiState.packFilter === 'todo') return !p.done;
+        if (uiState.packFilter === 'done') return p.done;
+        return true;
+      });
+
+      var groups = PACKING_CATEGORIES.map(function(cat) {
+        var items = filtered.filter(function(p) { return (p.cat || '🎒 其他小物') === cat; });
+        if (!items.length) return '';
+        var catAll = all.filter(function(p) { return (p.cat || '🎒 其他小物') === cat; });
+        var catDone = catAll.filter(function(p) { return p.done; }).length;
+        return '<div class="space-y-1.5">' +
+          '<div class="flex items-center justify-between px-1 pt-1"><span class="text-xs font-extrabold text-slate-700">' + escapeHtml(cat) + '</span><span class="text-[11px] font-bold text-amber-700">' + catDone + ' / ' + catAll.length + '</span></div>' +
+          items.map(function(item) {
+            return '<div class="bg-white rounded-xl border border-slate-200 p-3 flex items-start gap-3">' +
+              '<input type="checkbox" ' + (item.done ? 'checked' : '') + ' onchange="togglePackingItem(\'' + escapeJsStr(item.id) + '\')" class="w-5 h-5 mt-0.5 accent-amber-600 shrink-0">' +
+              '<span onclick="togglePackingItem(\'' + escapeJsStr(item.id) + '\')" class="flex-1 text-xs leading-relaxed cursor-pointer ' + (item.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium') + '">' + escapeHtml(item.name) + '</span>' +
+              '<button onclick="deletePackingItem(\'' + escapeJsStr(item.id) + '\')" class="text-slate-300 hover:text-rose-500 text-xs">✕</button>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }).join('');
+
+      return '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm mb-3 space-y-2.5">' +
+        '<div class="flex items-center justify-between text-sm font-bold"><span>🎒 行前必備物品確認</span><span class="text-amber-600">已備齊 ' + done + ' / ' + total + ' (' + pct + '%)</span></div>' +
+        '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500 transition-all" style="width:' + pct + '%"></div></div>' +
+        '<div class="flex gap-1.5 pt-1">' +
+          '<select id="new-pack-cat" class="border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-slate-50 shrink-0">' +
+            PACKING_CATEGORIES.map(function(c) { return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>'; }).join('') +
+          '</select>' +
+          '<input id="new-pack-name" type="text" placeholder="新增必備物品…" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500" onkeydown="if(event.key===\'Enter\') addPackingItem()">' +
+          '<button onclick="addPackingItem()" class="px-3 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs shrink-0">＋</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="flex gap-1.5 mb-2">' +
+        [['all','全部 (' + total + ')'], ['todo','未備齊 (' + (total - done) + ')'], ['done','已備齊 (' + done + ')']].map(function(f) {
+          return '<button onclick="setPackFilter(\'' + f[0] + '\')" class="px-3 py-1 rounded-full text-[11px] font-bold ' + (uiState.packFilter === f[0] ? 'bg-amber-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200') + '">' + f[1] + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="space-y-3">' + (groups || '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-400">此篩選下尚無物品</div>') + '</div>';
     }
 
     function renderMobilePage() {
@@ -2367,6 +2850,10 @@
       if (uiState.mobileTab === 'itinerary') { c.innerHTML = '<div class="p-3">' + renderItineraryListHtml(true) + '</div>'; return; }
       if (uiState.mobileTab === 'explore') {
         c.innerHTML = '<div class="p-3">' + renderExplorePanelHtml(true) + '</div>';
+        return;
+      }
+      if (uiState.mobileTab === 'todo') {
+        c.innerHTML = '<div class="p-3">' + renderChecklistHtml() + '</div>';
         return;
       }
       var installed = isStandalone();
@@ -2398,7 +2885,6 @@
             return '<button onclick="setBasemap(\'' + k + '\',true)" class="touch-btn rounded-xl text-xs font-bold border ' + (uiState.basemap === k ? 'bg-brand text-white border-brand' : 'bg-slate-50 text-slate-700 border-slate-200') + '">' + BASEMAPS[k].name.split(' (')[0] + '</button>';
           }).join('') + '</div>' +
         '</div>' +
-        '<div>' + renderChecklistHtml() + '</div>' +
         '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">' +
           '<h3 class="font-bold text-base">💾 雲端同步、匯出與重置</h3>' +
           '<button onclick="openSyncModal()" class="w-full touch-btn rounded-xl bg-slate-800 text-white font-bold text-sm">☁️ 管理 Firebase 雲端同步／房間</button>' +
@@ -2624,6 +3110,339 @@
       el.value = ''; saveState(); renderAll();
     }
     function deleteTodo(id) { appState.checklist = appState.checklist.filter(function(x) { return x.id !== id; }); saveState(); renderAll(); }
+
+    function openNicknameModal() {
+      openModal(
+        '<div class="flex justify-between items-center mb-3"><h3 class="font-extrabold text-lg">👤 設定旅伴暱稱</h3><button onclick="closeModal()" class="font-bold text-slate-400">✕</button></div>' +
+        '<p class="text-xs text-slate-500 mb-3">在「旅伴討論」與「購買清單」發話時會顯示你的暱稱，方便大家辨識誰留的言或要買什麼。</p>' +
+        '<input id="nickname-in" type="text" maxlength="16" value="' + escapeHtml(uiState.myName || '') + '" placeholder="輸入暱稱（如：小明、阿美）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-brand mb-3" onkeydown="if(event.key===\'Enter\') saveNickname()">' +
+        '<div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
+        '<button onclick="saveNickname()" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">儲存暱稱</button></div>'
+      );
+      setTimeout(function() { var el = document.getElementById('nickname-in'); if (el) el.focus(); }, 60);
+    }
+    function saveNickname() {
+      var el = document.getElementById('nickname-in');
+      var name = (el && el.value ? el.value : '').trim();
+      uiState.myName = name;
+      safeSet(NICKNAME_KEY, name);
+      closeModal();
+      renderAll();
+      showToast(name ? ('已設定暱稱：' + name) : '已恢復預設暱稱');
+    }
+
+    function addShoppingItem() {
+      var nameEl = document.getElementById('new-shop-name');
+      var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+      if (!name) { showToast('請輸入要購買的品項名稱'); return; }
+      var place = (document.getElementById('new-shop-place') && document.getElementById('new-shop-place').value || '').trim();
+      var qty = (document.getElementById('new-shop-qty') && document.getElementById('new-shop-qty').value || '').trim();
+      var owner = (document.getElementById('new-shop-owner') && document.getElementById('new-shop-owner').value || '').trim() || (uiState.myName || '全員');
+      if (!Array.isArray(appState.shopping)) appState.shopping = [];
+      appState.shopping.unshift({ id: 'sh-' + Date.now(), name: name, place: place, qty: qty, owner: owner, done: false });
+      saveState(); renderAll(); showToast('已加入購買清單');
+    }
+    function toggleShoppingItem(id) {
+      var item = (appState.shopping || []).find(function(x) { return x.id === id; });
+      if (item) { item.done = !item.done; saveState(); renderAll(); }
+    }
+    function deleteShoppingItem(id) {
+      appState.shopping = (appState.shopping || []).filter(function(x) { return x.id !== id; });
+      saveState(); renderAll();
+    }
+
+    function addPackingItem() {
+      var nameEl = document.getElementById('new-pack-name');
+      var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+      if (!name) { showToast('請輸入行前必備物品'); return; }
+      var catEl = document.getElementById('new-pack-cat');
+      var cat = (catEl && catEl.value) ? catEl.value : '🎒 其他小物';
+      if (!Array.isArray(appState.packing)) appState.packing = [];
+      appState.packing.push({ id: 'pk-' + Date.now(), cat: cat, name: name, done: false });
+      saveState(); renderAll(); showToast('已加入行前必備清單');
+    }
+    function togglePackingItem(id) {
+      var item = (appState.packing || []).find(function(x) { return x.id === id; });
+      if (item) { item.done = !item.done; saveState(); renderAll(); }
+    }
+    function deletePackingItem(id) {
+      appState.packing = (appState.packing || []).filter(function(x) { return x.id !== id; });
+      saveState(); renderAll();
+    }
+
+    function compressIdeaImage(file) {
+      return new Promise(function(resolve) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var img = new Image();
+          img.onload = function() {
+            var maxSide = 1080, w = img.width, h = img.height;
+            if (Math.max(w, h) > maxSide) {
+              var s = maxSide / Math.max(w, h);
+              w = Math.round(w * s); h = Math.round(h * s);
+            }
+            var cvs = document.createElement('canvas');
+            cvs.width = w; cvs.height = h;
+            cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+            var dataUrl = cvs.toDataURL('image/jpeg', 0.72);
+            var approxBytes = Math.round((dataUrl.length * 3) / 4);
+            resolve({ dataUrl: dataUrl, mime: 'image/jpeg', size: approxBytes });
+          };
+          img.onerror = function() { resolve(null); };
+          img.src = e.target.result;
+        };
+        reader.onerror = function() { resolve(null); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function handleIdeaFilesSelected(ev, kind) {
+      var files = ev.target.files;
+      if (!files || !files.length) return;
+      var list = Array.prototype.slice.call(files);
+      ev.target.value = '';
+      var MAX_RAW = 650 * 1024;
+      var chain = Promise.resolve();
+      list.forEach(function(file) {
+        chain = chain.then(function() {
+          if (ideaDraft.attachments.length >= 6) { showToast('單則貼文最多附加 6 個檔案'); return; }
+          if (kind === 'image') {
+            return compressIdeaImage(file).then(function(res) {
+              if (!res) { showToast('圖片讀取失敗：' + file.name); return; }
+              var attId = 'att-' + Date.now() + '-' + Math.floor(Math.random() * 9000 + 1000);
+              ideaDraft.attachments.push({ id: attId, docId: getAttDocId(attId), name: file.name || '照片.jpg', mime: res.mime, kind: 'image', size: res.size, dataUrl: res.dataUrl });
+            });
+          }
+          if (file.size > MAX_RAW) {
+            showToast('「' + file.name + '」超過 650 KB，建議上傳雲端硬碟後貼上連結！');
+            return;
+          }
+          return new Promise(function(resolve) {
+            var r = new FileReader();
+            r.onload = function(e) {
+              var attId = 'att-' + Date.now() + '-' + Math.floor(Math.random() * 9000 + 1000);
+              ideaDraft.attachments.push({
+                id: attId, docId: getAttDocId(attId),
+                name: file.name || (kind === 'audio' ? '音檔' : '文件'),
+                mime: file.type || (kind === 'audio' ? 'audio/mpeg' : 'application/octet-stream'),
+                kind: kind, size: file.size, dataUrl: e.target.result
+              });
+              resolve();
+            };
+            r.onerror = function() { showToast('讀取失敗：' + file.name); resolve(); };
+            r.readAsDataURL(file);
+          });
+        });
+      });
+      chain.then(function() { renderAll(); });
+    }
+
+    function removeDraftAttachment(idx) {
+      ideaDraft.attachments.splice(idx, 1);
+      renderAll();
+    }
+
+    function toggleIdeaVoiceRecord() {
+      if (ideaMediaRecorder && ideaMediaRecorder.state === 'recording') {
+        try { ideaMediaRecorder.stop(); } catch (e) {}
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('此瀏覽器不支援直接錄音，請改點「🎵 音檔」選取錄音檔');
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream) {
+        ideaRecStream = stream;
+        ideaAudioChunks = [];
+        ideaRecSec = 0;
+        var opts = {};
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          opts = { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 };
+        } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4')) {
+          opts = { mimeType: 'audio/mp4', audioBitsPerSecond: 32000 };
+        }
+        try { ideaMediaRecorder = new MediaRecorder(stream, opts); }
+        catch (e) { ideaMediaRecorder = new MediaRecorder(stream); }
+        ideaMediaRecorder.ondataavailable = function(e) {
+          if (e.data && e.data.size > 0) ideaAudioChunks.push(e.data);
+        };
+        ideaMediaRecorder.onstop = function() {
+          if (ideaRecTimer) { clearInterval(ideaRecTimer); ideaRecTimer = null; }
+          if (ideaRecStream) { ideaRecStream.getTracks().forEach(function(t) { t.stop(); }); ideaRecStream = null; }
+          var mime = (ideaMediaRecorder && ideaMediaRecorder.mimeType) || 'audio/webm';
+          var blob = new Blob(ideaAudioChunks, { type: mime });
+          ideaMediaRecorder = null;
+          if (blob.size === 0) { renderAll(); return; }
+          if (blob.size > 650 * 1024) {
+            showToast('語音檔超過 650 KB，請錄製 40 秒內短語音');
+            renderAll();
+            return;
+          }
+          var r = new FileReader();
+          r.onload = function(ev) {
+            var ext = mime.indexOf('mp4') >= 0 ? '.m4a' : '.webm';
+            var attId = 'att-' + Date.now() + '-' + Math.floor(Math.random() * 9000 + 1000);
+            ideaDraft.attachments.push({
+              id: attId, docId: getAttDocId(attId),
+              name: '語音訊息_' + ideaRecSec + '秒' + ext,
+              mime: mime, kind: 'audio', size: blob.size, dataUrl: ev.target.result
+            });
+            showToast('🎙️ 語音錄製完成，點「🚀 發布」即可傳給旅伴');
+            renderAll();
+          };
+          r.readAsDataURL(blob);
+        };
+        ideaMediaRecorder.start();
+        showToast('🎙️ 開始錄音（最長 45 秒，再點一次結束）');
+        renderAll();
+        ideaRecTimer = setInterval(function() {
+          ideaRecSec++;
+          var btn = document.getElementById('idea-rec-btn');
+          if (btn) btn.textContent = '⏹️ 停止 0:' + (ideaRecSec < 10 ? '0' : '') + ideaRecSec;
+          if (ideaRecSec >= 45 && ideaMediaRecorder && ideaMediaRecorder.state === 'recording') {
+            ideaMediaRecorder.stop();
+          }
+        }, 1000);
+      }).catch(function() {
+        showToast('無法取得麥克風權限，請改用「🎵 音檔」上傳');
+      });
+    }
+
+    function publishIdeaPost() {
+      var textEl = document.getElementById('idea-text-in');
+      var linkEl = document.getElementById('idea-link-in');
+      var text = (textEl ? textEl.value : ideaDraft.text || '').trim();
+      var linkRaw = (linkEl ? linkEl.value : ideaDraft.link || '').trim();
+      var urls = [];
+      var seen = {};
+      function addUrl(u) {
+        var clean = (u || '').trim();
+        if (!clean) return;
+        if (!/^https?:\/\//i.test(clean) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(clean)) clean = 'https://' + clean;
+        if (/^https?:\/\//i.test(clean) && !seen[clean]) {
+          seen[clean] = true;
+          urls.push({ url: clean, ytId: extractYouTubeId(clean) || '' });
+        }
+      }
+      if (linkRaw) {
+        var extractedFromLink = extractUrlsFromText(linkRaw);
+        if (extractedFromLink.length) extractedFromLink.forEach(addUrl);
+        else addUrl(linkRaw);
+      }
+      extractUrlsFromText(text).forEach(addUrl);
+
+      var pendingAtts = ideaDraft.attachments.slice();
+      if (!text && !urls.length && !pendingAtts.length) {
+        showToast('請輸入文字、貼上連結，或附加照片／音檔／文件');
+        return;
+      }
+
+      var author = uiState.myName || '旅伴';
+      var attMetas = pendingAtts.map(function(a) {
+        return { id: a.id, docId: a.docId || getAttDocId(a.id), name: a.name, mime: a.mime, kind: a.kind, size: a.size };
+      });
+      var uploadTasks = pendingAtts.map(function(a, i) {
+        return saveAttachmentData(attMetas[i], a.dataUrl);
+      });
+      if (uploadTasks.length) showToast('正在同步附件與貼文…');
+      Promise.all(uploadTasks).then(function() {
+        if (!Array.isArray(appState.discussions)) appState.discussions = [];
+        appState.discussions.unshift({
+          id: 'post-' + Date.now(),
+          author: author,
+          createdAt: Date.now(),
+          text: text,
+          links: urls,
+          attachments: attMetas,
+          likes: [],
+          replies: []
+        });
+        ideaDraft = { text: '', link: '', attachments: [] };
+        saveState(50);
+        renderAll();
+        showToast('🚀 已發布至旅伴討論牆！');
+      });
+    }
+
+    function hydrateDiscussionAttachments() {
+      var els = document.querySelectorAll('[data-att-id]');
+      for (var i = 0; i < els.length; i++) {
+        (function(el) {
+          if (el.getAttribute('src')) return;
+          var attId = el.getAttribute('data-att-id');
+          var docId = el.getAttribute('data-att-doc');
+          if (!attId) return;
+          fetchAttachmentData(attId, docId).then(function(dataUrl) {
+            if (dataUrl && el) el.setAttribute('src', dataUrl);
+          });
+        })(els[i]);
+      }
+    }
+
+    function openIdeaImageModal(attId, docId, name) {
+      fetchAttachmentData(attId, docId).then(function(dataUrl) {
+        if (!dataUrl) { showToast('圖片尚未同步完成或已移除'); return; }
+        openModal(
+          '<div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm truncate pr-2">🖼️ ' + escapeHtml(name || '照片預覽') + '</h3><button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
+          '<img src="' + dataUrl + '" class="w-full max-h-[65dvh] object-contain rounded-xl bg-slate-100">' +
+          '<a href="' + dataUrl + '" download="' + escapeHtml(name || 'photo.jpg') + '" class="block w-full mt-3 py-2.5 rounded-xl bg-brand text-white text-center font-bold text-xs">📥 下載此照片</a>'
+        );
+      });
+    }
+
+    function downloadIdeaAttachment(attId, docId, name) {
+      showToast('正在載入檔案…');
+      fetchAttachmentData(attId, docId).then(function(dataUrl) {
+        if (!dataUrl) { showToast('檔案讀取失敗或尚未同步'); return; }
+        var a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = name || 'attachment';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('已開始下載：' + (name || '檔案'));
+      });
+    }
+
+    function openYoutubeModal(ytId, url) {
+      openModal(
+        '<div class="flex justify-between items-center mb-2"><h3 class="font-extrabold text-sm">▶️ YouTube 影片</h3><button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>' +
+        '<div class="w-full rounded-xl overflow-hidden bg-black" style="aspect-ratio:16/9;">' +
+          '<iframe src="https://www.youtube.com/embed/' + escapeHtml(ytId) + '?autoplay=1" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' +
+        '</div>' +
+        '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" class="block w-full mt-3 py-2.5 rounded-xl bg-rose-600 text-white text-center font-bold text-xs">在 YouTube App／網頁開啟 ↗</a>'
+      );
+    }
+
+    function toggleIdeaLike(postId) {
+      var p = (appState.discussions || []).find(function(x) { return x.id === postId; });
+      if (!p) return;
+      if (!Array.isArray(p.likes)) p.likes = [];
+      var me = uiState.myName || '旅伴';
+      var idx = p.likes.indexOf(me);
+      if (idx >= 0) p.likes.splice(idx, 1);
+      else p.likes.push(me);
+      saveState(100); renderAll();
+    }
+
+    function addIdeaReply(postId) {
+      var p = (appState.discussions || []).find(function(x) { return x.id === postId; });
+      var el = document.getElementById('reply-in-' + postId);
+      var txt = (el && el.value ? el.value : '').trim();
+      if (!p || !txt) return;
+      if (!Array.isArray(p.replies)) p.replies = [];
+      p.replies.push({ id: 'rp-' + Date.now(), author: uiState.myName || '旅伴', text: txt, createdAt: Date.now() });
+      el.value = '';
+      saveState(100); renderAll();
+    }
+
+    function deleteIdeaPost(postId) {
+      var p = (appState.discussions || []).find(function(x) { return x.id === postId; });
+      if (!p) return;
+      (p.attachments || []).forEach(function(a) { deleteAttachmentData(a.id, a.docId); });
+      appState.discussions = (appState.discussions || []).filter(function(x) { return x.id !== postId; });
+      saveState(100); renderAll(); showToast('已刪除討論貼文');
+    }
 
     function handleUniversalSearch(rawQ) {
       var q = (rawQ || '').trim();
@@ -2952,17 +3771,17 @@
       r.onload = function(e) {
         try {
           var p = JSON.parse(e.target.result);
-          if (p && Array.isArray(p.spots) && Array.isArray(p.checklist)) { appState = p; saveState(); renderAll(); showToast('成功匯入 JSON！'); }
+          if (p && Array.isArray(p.spots) && Array.isArray(p.checklist)) { appState = normalizeAppState(p); saveState(); renderAll(); showToast('成功匯入 JSON！'); }
           else showToast('JSON 格式不正確');
         } catch (err) { showToast('讀取失敗'); }
       };
       r.readAsText(file); ev.target.value = '';
     }
     function confirmResetTrip() {
-      openModal('<h3 class="font-extrabold text-lg text-rose-600 mb-2">⚠️ 重置為原始預設行程</h3><p class="text-sm text-slate-600 mb-4">確定清除所有修改恢復預設 26 景點與 11 待辦嗎？</p><div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold">取消</button><button onclick="executeResetTrip()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold">確認重置</button></div>');
+      openModal('<h3 class="font-extrabold text-lg text-rose-600 mb-2">⚠️ 重置為原始預設行程</h3><p class="text-sm text-slate-600 mb-4">確定清除所有修改恢復預設 26 景點與預設清單嗎？</p><div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold">取消</button><button onclick="executeResetTrip()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold">確認重置</button></div>');
     }
     function executeResetTrip() {
-      appState = { spots: JSON.parse(JSON.stringify(DEFAULT_SPOTS)), checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)), updatedAt: Date.now() };
+      appState = normalizeAppState(null);
       travelState.departTimes = {}; saveTravelPrefs(); clearRouteHighlight(); closeModal(); closeDetailPanel(); saveState(); renderAll(); showToast('已重置預設行程');
     }
 

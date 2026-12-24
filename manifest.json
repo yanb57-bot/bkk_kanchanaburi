@@ -78,9 +78,9 @@
       ]
     },
     {
-      "name": "設定與待辦",
+      "name": "待辦與旅伴討論",
       "short_name": "待辦",
-      "url": "./index.html?tab=settings",
+      "url": "./index.html?tab=todo",
       "icons": [
         {
           "src": "./icons/icon-192.png",
