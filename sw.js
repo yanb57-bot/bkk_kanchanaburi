@@ -1,5 +1,5 @@
-/* 曼谷 × 北碧 7 日行程美食地圖 — Service Worker (v2.3.0) */
-const APP_CACHE = 'bkk-kan-app-v7';
+/* 曼谷 × 北碧 7 日行程美食地圖 — Service Worker (v2.3.1) */
+const APP_CACHE = 'bkk-kan-app-v8';
 const CDN_CACHE = 'bkk-kan-cdn-v3';
 const TILE_CACHE = 'bkk-kan-tiles-v3';
 const MAX_TILES = 350;

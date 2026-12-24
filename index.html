@@ -3242,6 +3242,120 @@
       renderAll();
     }
 
+    function isIosDevice() {
+      var ua = window.navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      var parts = String(dataUrl || '').split(',');
+      var meta = parts[0] || '';
+      var b64 = parts[1] || '';
+      var m = meta.match(/data:([^;]+);/i);
+      var mime = m ? m[1] : 'application/octet-stream';
+      var bin = atob(b64);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    function encodeCompactWavBuffer(channelData, srcRate, targetRate) {
+      var ratio = srcRate / targetRate;
+      var outLen = Math.max(1, Math.floor(channelData.length / ratio));
+      var dataBytes = outLen * 2;
+      var buf = new ArrayBuffer(44 + dataBytes);
+      var view = new DataView(buf);
+      function writeStr(off, s) { for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataBytes, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataBytes, true);
+      var offset = 44;
+      for (var i = 0; i < outLen; i++) {
+        var pos = i * ratio;
+        var idx = Math.floor(pos);
+        var frac = pos - idx;
+        var s0 = channelData[idx] || 0;
+        var s1 = channelData[Math.min(idx + 1, channelData.length - 1)] || 0;
+        var sample = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+        offset += 2;
+      }
+      return buf;
+    }
+
+    function transcodeBlobToUniversalWav(blob) {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return Promise.resolve(null);
+      return blob.arrayBuffer().then(function(ab) {
+        var ctx = new AudioCtx();
+        return ctx.decodeAudioData(ab).then(function(audioBuf) {
+          try { ctx.close(); } catch (e) {}
+          var nCh = audioBuf.numberOfChannels || 1;
+          var len = audioBuf.length;
+          var mono = new Float32Array(len);
+          for (var c = 0; c < nCh; c++) {
+            var ch = audioBuf.getChannelData(c);
+            for (var i = 0; i < len; i++) mono[i] += ch[i] / nCh;
+          }
+          var dur = audioBuf.duration || (len / audioBuf.sampleRate);
+          var targetRate = dur > 38 ? 6500 : 8000;
+          var wavBuf = encodeCompactWavBuffer(mono, audioBuf.sampleRate, targetRate);
+          return new Blob([wavBuf], { type: 'audio/wav' });
+        }).catch(function() {
+          try { ctx.close(); } catch (e) {}
+          return null;
+        });
+      }).catch(function() { return null; });
+    }
+
+    function saveOrShareAttachment(dataUrl, filename) {
+      var safeName = filename || 'attachment';
+      var blob;
+      try { blob = dataUrlToBlob(dataUrl); } catch (e) { showToast('檔案轉換失敗'); return; }
+
+      // On iOS / mobile PWA, prefer native Share Sheet (Save Image / Save to Files / AirDrop)
+      if (isIosDevice() && navigator.share && typeof File !== 'undefined') {
+        try {
+          var file = new File([blob], safeName, { type: blob.type || 'application/octet-stream' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: safeName }).catch(function(err) {
+              if (err && err.name === 'AbortError') return;
+              var u = URL.createObjectURL(blob);
+              window.open(u, '_blank', 'noopener');
+              setTimeout(function() { URL.revokeObjectURL(u); }, 60000);
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+
+      var objUrl = URL.createObjectURL(blob);
+      if (isIosDevice()) {
+        var win = window.open(objUrl, '_blank', 'noopener');
+        if (!win) window.location.href = objUrl;
+        showToast('已開啟檔案，可點右上分享按鈕儲存');
+      } else {
+        var a = document.createElement('a');
+        a.href = objUrl;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('已開始下載：' + safeName);
+      }
+      setTimeout(function() { URL.revokeObjectURL(objUrl); }, 60000);
+    }
+
     function toggleIdeaVoiceRecord() {
       if (ideaMediaRecorder && ideaMediaRecorder.state === 'recording') {
         try { ideaMediaRecorder.stop(); } catch (e) {}
@@ -3256,10 +3370,13 @@
         ideaAudioChunks = [];
         ideaRecSec = 0;
         var opts = {};
-        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-          opts = { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 };
+        // Prefer audio/mp4 (AAC) first so both iOS Safari and Android Chrome play it natively
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4;codecs=mp4a.40.2')) {
+          opts = { mimeType: 'audio/mp4;codecs=mp4a.40.2', audioBitsPerSecond: 32000 };
         } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4')) {
           opts = { mimeType: 'audio/mp4', audioBitsPerSecond: 32000 };
+        } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          opts = { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 };
         }
         try { ideaMediaRecorder = new MediaRecorder(stream, opts); }
         catch (e) { ideaMediaRecorder = new MediaRecorder(stream); }
@@ -3269,28 +3386,38 @@
         ideaMediaRecorder.onstop = function() {
           if (ideaRecTimer) { clearInterval(ideaRecTimer); ideaRecTimer = null; }
           if (ideaRecStream) { ideaRecStream.getTracks().forEach(function(t) { t.stop(); }); ideaRecStream = null; }
-          var mime = (ideaMediaRecorder && ideaMediaRecorder.mimeType) || 'audio/webm';
-          var blob = new Blob(ideaAudioChunks, { type: mime });
+          var rawMime = (ideaMediaRecorder && ideaMediaRecorder.mimeType) || 'audio/webm';
+          var rawBlob = new Blob(ideaAudioChunks, { type: rawMime });
+          var recDuration = ideaRecSec;
           ideaMediaRecorder = null;
-          if (blob.size === 0) { renderAll(); return; }
-          if (blob.size > 650 * 1024) {
-            showToast('語音檔超過 650 KB，請錄製 40 秒內短語音');
-            renderAll();
-            return;
-          }
-          var r = new FileReader();
-          r.onload = function(ev) {
-            var ext = mime.indexOf('mp4') >= 0 ? '.m4a' : '.webm';
-            var attId = 'att-' + Date.now() + '-' + Math.floor(Math.random() * 9000 + 1000);
-            ideaDraft.attachments.push({
-              id: attId, docId: getAttDocId(attId),
-              name: '語音訊息_' + ideaRecSec + '秒' + ext,
-              mime: mime, kind: 'audio', size: blob.size, dataUrl: ev.target.result
-            });
-            showToast('🎙️ 語音錄製完成，點「🚀 發布」即可傳給旅伴');
-            renderAll();
-          };
-          r.readAsDataURL(blob);
+          if (rawBlob.size === 0) { renderAll(); return; }
+
+          var needsIosConvert = rawMime.toLowerCase().indexOf('webm') >= 0 || rawMime.toLowerCase().indexOf('ogg') >= 0;
+          var prep = needsIosConvert
+            ? (showToast('🎙️ 轉換為 Android / iOS 通用音檔中…'), transcodeBlobToUniversalWav(rawBlob).then(function(wav) {
+                return (wav && wav.size <= 650 * 1024) ? { blob: wav, mime: 'audio/wav', ext: '.wav' } : { blob: rawBlob, mime: rawMime, ext: '.webm' };
+              }))
+            : Promise.resolve({ blob: rawBlob, mime: rawMime, ext: rawMime.indexOf('mp4') >= 0 ? '.m4a' : '.webm' });
+
+          prep.then(function(out) {
+            if (out.blob.size > 650 * 1024) {
+              showToast('語音檔超過 650 KB，請錄製 35 秒內短語音');
+              renderAll();
+              return;
+            }
+            var r = new FileReader();
+            r.onload = function(ev) {
+              var attId = 'att-' + Date.now() + '-' + Math.floor(Math.random() * 9000 + 1000);
+              ideaDraft.attachments.push({
+                id: attId, docId: getAttDocId(attId),
+                name: '語音訊息_' + recDuration + '秒' + out.ext,
+                mime: out.mime, kind: 'audio', size: out.blob.size, dataUrl: ev.target.result
+              });
+              showToast('🎙️ 語音錄製完成，點「🚀 發布」即可傳給旅伴');
+              renderAll();
+            };
+            r.readAsDataURL(out.blob);
+          });
         };
         ideaMediaRecorder.start();
         showToast('🎙️ 開始錄音（最長 45 秒，再點一次結束）');
@@ -3385,7 +3512,7 @@
         openModal(
           '<div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm truncate pr-2">🖼️ ' + escapeHtml(name || '照片預覽') + '</h3><button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
           '<img src="' + dataUrl + '" class="w-full max-h-[65dvh] object-contain rounded-xl bg-slate-100">' +
-          '<a href="' + dataUrl + '" download="' + escapeHtml(name || 'photo.jpg') + '" class="block w-full mt-3 py-2.5 rounded-xl bg-brand text-white text-center font-bold text-xs">📥 下載此照片</a>'
+          '<button onclick="downloadIdeaAttachment(\'' + escapeJsStr(attId) + '\',\'' + escapeJsStr(docId || '') + '\',\'' + escapeJsStr(name || 'photo.jpg') + '\')" class="w-full mt-3 py-2.5 rounded-xl bg-brand text-white text-center font-bold text-xs">📥 下載／儲存照片</button>'
         );
       });
     }
@@ -3394,13 +3521,7 @@
       showToast('正在載入檔案…');
       fetchAttachmentData(attId, docId).then(function(dataUrl) {
         if (!dataUrl) { showToast('檔案讀取失敗或尚未同步'); return; }
-        var a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = name || 'attachment';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        showToast('已開始下載：' + (name || '檔案'));
+        saveOrShareAttachment(dataUrl, name || 'attachment');
       });
     }
 
