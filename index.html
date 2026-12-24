@@ -202,6 +202,12 @@
           <button onclick="exitSoloCategory()" class="shrink-0 bg-teal-500 hover:bg-teal-400 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">返回行程</button>
         </div>
 
+        <!-- Custom Place Map Coordinate Pick Banner -->
+        <div id="map-pick-pill" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-[455] bg-emerald-700 text-white px-4 py-2.5 rounded-full shadow-2xl border-2 border-white flex items-center gap-2.5 max-w-[92%]">
+          <span id="map-pick-pill-text" class="text-xs font-extrabold truncate">📍 請點擊地圖標示自訂景點位置</span>
+          <button onclick="cancelPickCustomCoords()" class="shrink-0 bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">取消</button>
+        </div>
+
         <!-- Active Route Floating Pill -->
         <div id="active-route-pill" class="hidden absolute bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[440] bg-slate-900/95 backdrop-blur text-white px-3.5 py-2 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2.5 max-w-[92%]">
           <span id="active-route-pill-text" class="text-xs font-bold truncate">路線已顯示</span>
@@ -216,6 +222,7 @@
           <button onclick="focusSoloCategory('attraction')" id="pc-solo-attraction" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏛️ 著名景點</button>
           <button onclick="focusSoloCategory('snack')" id="pc-solo-snack" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍢 著名小吃</button>
           <button onclick="focusSoloCategory('food')" id="pc-solo-food" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍜 美食</button>
+          <button onclick="focusSoloCategory('custom')" id="pc-solo-custom" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">📌 自訂景點</button>
         </div>
 
         <!-- PC Map Top-Right Add-by-Click Toggle -->
@@ -241,6 +248,7 @@
             <button onclick="focusSoloCategory('attraction')" id="mob-solo-attraction" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏛️ 著名景點</button>
             <button onclick="focusSoloCategory('snack')" id="mob-solo-snack" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍢 著名小吃</button>
             <button onclick="focusSoloCategory('food')" id="mob-solo-food" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🍜 美食</button>
+            <button onclick="focusSoloCategory('custom')" id="mob-solo-custom" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">📌 自訂景點</button>
           </div>
           <!-- Row 2: Region Focus & Map Tools -->
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1 no-select">
@@ -266,6 +274,7 @@
             <button onclick="focusSoloCategory('attraction')" class="flex items-center gap-1 hover:text-sky-600"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>著名景點</button>
             <button onclick="focusSoloCategory('snack')" class="flex items-center gap-1 hover:text-orange-600"><span class="w-2.5 h-2.5 rounded-full bg-orange-600 inline-block"></span>著名小吃</button>
             <button onclick="focusSoloCategory('food')" class="flex items-center gap-1 hover:text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>美食名店</button>
+            <button onclick="focusSoloCategory('custom')" class="flex items-center gap-1 hover:text-emerald-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>自訂景點</button>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span>BTS/MRT</span>
           </div>
         </div>
@@ -946,6 +955,7 @@
         shopping: (raw && Array.isArray(raw.shopping)) ? raw.shopping : (Array.isArray(fb.shopping) ? fb.shopping : cloneDefaultList(DEFAULT_SHOPPING)),
         packing: (raw && Array.isArray(raw.packing)) ? raw.packing : (Array.isArray(fb.packing) ? fb.packing : cloneDefaultList(DEFAULT_PACKING)),
         discussions: (raw && Array.isArray(raw.discussions)) ? raw.discussions : (Array.isArray(fb.discussions) ? fb.discussions : []),
+        customPlaces: (raw && Array.isArray(raw.customPlaces)) ? raw.customPlaces : (Array.isArray(fb.customPlaces) ? fb.customPlaces : []),
         updatedAt: (raw && raw.updatedAt) ? raw.updatedAt : Date.now()
       };
     }
@@ -1018,17 +1028,22 @@
     var incomingShare = {
       title: (getParam('share_title') || '').trim(),
       text: (getParam('share_text') || '').trim(),
-      url: (getParam('share_url') || '').trim()
+      url: (getParam('share_url') || '').trim(),
+      to: (getParam('to') || '').trim()
     };
     var hasIncomingShare = !!(incomingShare.title || incomingShare.text || incomingShare.url);
-    var validExploreSub = ['food', 'mall', 'market', 'attraction', 'snack', 'transit'];
+    var incomingShareBlob = (incomingShare.url + ' ' + incomingShare.text + ' ' + incomingShare.title);
+    var isGoogleMapsShare = /maps\.app\.goo\.gl|goo\.gl\/maps|google\.com\/maps|maps\.google\.|maps\.apple\.com/i.test(incomingShareBlob) ||
+      /(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/.test(incomingShareBlob);
+    var incomingShareToCustom = hasIncomingShare && (incomingShare.to === 'custom' || (incomingShare.to !== 'ideas' && isGoogleMapsShare));
+    var validExploreSub = ['food', 'mall', 'market', 'attraction', 'snack', 'custom', 'transit'];
     var uiState = {
       mode: safeGet(MODE_KEY, window.innerWidth < 768 ? 'mobile' : 'pc'),
       pcView: 'map',
-      pcTab: hasIncomingShare ? 'checklist' : (initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : ((initTab === 'todo' || initTab === 'settings') ? 'checklist' : 'itinerary')),
-      mobileTab: hasIncomingShare ? 'todo' : (['itinerary', 'map', 'explore', 'todo', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary'),
-      exploreSubTab: validExploreSub.indexOf(initSub) >= 0 ? initSub : 'food',
-      todoSubTab: hasIncomingShare ? 'ideas' : 'todos',
+      pcTab: incomingShareToCustom ? 'explore' : (hasIncomingShare ? 'checklist' : (initTab === 'explore' ? (initSub === 'transit' ? 'transit' : 'explore') : ((initTab === 'todo' || initTab === 'settings') ? 'checklist' : 'itinerary'))),
+      mobileTab: incomingShareToCustom ? 'explore' : (hasIncomingShare ? 'todo' : (['itinerary', 'map', 'explore', 'todo', 'settings'].indexOf(initTab) >= 0 ? initTab : 'itinerary')),
+      exploreSubTab: incomingShareToCustom ? 'custom' : (validExploreSub.indexOf(initSub) >= 0 ? initSub : 'food'),
+      todoSubTab: (hasIncomingShare && !incomingShareToCustom) ? 'ideas' : 'todos',
       ideaFilter: 'all',
       shopFilter: 'all',
       packFilter: 'all',
@@ -1299,6 +1314,7 @@
         shopping: appState.shopping || [],
         packing: appState.packing || [],
         discussions: appState.discussions || [],
+        customPlaces: appState.customPlaces || [],
         updatedAt: appState.updatedAt || Date.now()
       }));
       fbMod.setDoc(docRef, payload).then(function() {
@@ -1887,11 +1903,19 @@
       activeRouteLayerGroup.addTo(map);
 
       map.on('click', function(ev) {
+        if (customPickTarget) {
+          handleCustomCoordPicked(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
         if (!uiState.addOnClick) return;
         if (uiState.selectedItem) { closeDetailPanel(); return; }
         placeTempPinAndPrompt(ev.latlng.lat, ev.latlng.lng, '新景點', true);
       });
       map.on('contextmenu', function(ev) {
+        if (customPickTarget) {
+          handleCustomCoordPicked(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
         placeTempPinAndPrompt(ev.latlng.lat, ev.latlng.lng, '新景點', true);
       });
 
@@ -1920,7 +1944,7 @@
     function updateAddModeButtons() {
       var mapEl = document.getElementById('map');
       if (mapEl) {
-        if (uiState.addOnClick) mapEl.classList.add('map-crosshair');
+        if (uiState.addOnClick || customPickTarget) mapEl.classList.add('map-crosshair');
         else mapEl.classList.remove('map-crosshair');
       }
       var pcBtn = document.getElementById('pc-add-mode-btn');
@@ -1951,6 +1975,19 @@
               .on('click', function() { openDetailPanel('food', f.id); })
               .bindTooltip('<b>' + escapeHtml(f.name) + '</b> · ' + escapeHtml(f.badge), { direction: 'top', offset: [0, -16] })
               .addTo(foodLayerGroup);
+          });
+        } else if (solo === 'custom' && placeLayerGroup) {
+          (appState.customPlaces || []).filter(function(cp) { return typeof cp.lat === 'number' && typeof cp.lng === 'number' && !isNaN(cp.lat) && !isNaN(cp.lng); }).forEach(function(cp) {
+            var em = cp.icon || '📌';
+            var icon = L.divIcon({
+              className: '',
+              html: '<div class="custom-place-marker" style="width:34px;height:34px;background:linear-gradient(135deg,#10b981,#0f766e);font-size:15px;">' + escapeHtml(em) + '</div>',
+              iconSize: [34, 34], iconAnchor: [17, 17]
+            });
+            L.marker([cp.lat, cp.lng], { icon: icon, zIndexOffset: 650 })
+              .on('click', function() { openDetailPanel('custom', cp.id); })
+              .bindTooltip('<b>' + escapeHtml(cp.name) + '</b> · ' + escapeHtml(cp.badge || '自訂景點'), { direction: 'top', offset: [0, -17] })
+              .addTo(placeLayerGroup);
           });
         } else if (RECOMMEND_CATEGORIES[solo] && placeLayerGroup) {
           var meta = RECOMMEND_CATEGORIES[solo];
@@ -2102,17 +2139,21 @@
       if (cat === 'food') {
         return { key: 'food', label: '米其林與名店美食', short: '美食', icon: '🍜', pillActive: 'bg-amber-500 text-white shadow' };
       }
+      if (cat === 'custom') {
+        return { key: 'custom', label: '自訂景點', short: '自訂景點', icon: '📌', pillActive: 'bg-emerald-600 text-white shadow' };
+      }
       return RECOMMEND_CATEGORIES[cat] || null;
     }
 
     function getSoloCategoryItems(cat) {
       if (cat === 'food') return MICHELIN_FOOD;
+      if (cat === 'custom') return (appState.customPlaces || []);
       return RECOMMEND_PLACES.filter(function(p) { return p.cat === cat; });
     }
 
     function updateMapCategoryBars() {
       var solo = uiState.mapSoloCategory;
-      var keys = ['trip', 'mall', 'market', 'attraction', 'snack', 'food'];
+      var keys = ['trip', 'mall', 'market', 'attraction', 'snack', 'food', 'custom'];
       keys.forEach(function(k) {
         var active = (k === 'trip') ? !solo : (solo === k);
         var activeCls = (k === 'trip')
@@ -2129,10 +2170,13 @@
       var pill = document.getElementById('map-solo-pill');
       var txt = document.getElementById('map-solo-pill-text');
       if (pill && txt) {
-        if (solo) {
+        if (solo && !customPickTarget) {
           var meta = getSoloCategoryMeta(solo);
-          var cnt = getSoloCategoryItems(solo).length;
-          txt.textContent = (meta ? (meta.icon + ' 單獨顯示：' + meta.label) : '推薦分類') + '（' + cnt + ' 處）';
+          var allItems = getSoloCategoryItems(solo);
+          var pinnedCnt = solo === 'custom'
+            ? allItems.filter(function(x) { return typeof x.lat === 'number' && typeof x.lng === 'number' && !isNaN(x.lat) && !isNaN(x.lng); }).length
+            : allItems.length;
+          txt.textContent = (meta ? (meta.icon + ' 單獨顯示：' + meta.label) : '推薦分類') + '（' + pinnedCnt + ' 處）';
           pill.classList.remove('hidden');
         } else {
           pill.classList.add('hidden');
@@ -2165,16 +2209,20 @@
       }
       renderMapMarkers();
       var meta = getSoloCategoryMeta(cat);
-      var items = getSoloCategoryItems(cat);
+      var items = getSoloCategoryItems(cat).filter(function(x) { return typeof x.lat === 'number' && typeof x.lng === 'number' && !isNaN(x.lat) && !isNaN(x.lng); });
       if (!opts.silent && meta) {
-        showToast(meta.icon + ' 已單獨顯示 ' + items.length + ' 處「' + meta.label + '」推薦');
+        if (cat === 'custom' && items.length === 0) {
+          showToast('📌 目前尚無已定位的自訂景點，請到「探索 → 自訂景點」新增或分享位置');
+        } else {
+          showToast(meta.icon + ' 已單獨顯示 ' + items.length + ' 處「' + meta.label + '」');
+        }
       }
       if (!opts.skipFit && items.length > 0) {
         setTimeout(function() {
           if (!map) return;
           map.invalidateSize();
           var pts = items.map(function(x) { return [x.lat, x.lng]; });
-          map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 14 });
+          map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 15 });
         }, 120);
       }
     }
@@ -2371,6 +2419,10 @@
       else body.innerHTML = renderChecklistHtml(false);
     }
 
+    var customDraft = { editId: null, name: '', icon: '📌', badge: '自訂景點', url: '', lat: null, lng: null, note: '', fromShare: false, candidates: [] };
+    var customPickTarget = null;
+    var customFormExpanded = false;
+
     function renderExplorePanelHtml(isMob) {
       var tabs = [
         { key: 'mall', label: '🛍️ 商場百貨', count: getSoloCategoryItems('mall').length },
@@ -2380,25 +2432,161 @@
         { key: 'food', label: '🍜 美食名店', count: MICHELIN_FOOD.length }
       ];
       if (isMob) tabs.push({ key: 'transit', label: '🚇 捷運', count: TRANSIT_GUIDE.length });
+      tabs.push({ key: 'custom', label: '📌 自訂景點', count: (appState.customPlaces || []).length, spanFull: isMob });
 
       var cur = uiState.exploreSubTab;
       if (!isMob && cur === 'transit') cur = 'mall';
-      var tabBar = '<div class="grid ' + (isMob ? 'grid-cols-3' : 'grid-cols-3') + ' gap-1.5 bg-slate-200/80 p-1.5 rounded-2xl mb-3 no-select">' +
+      var tabBar = '<div class="grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1.5 rounded-2xl mb-3 no-select">' +
         tabs.map(function(t) {
           var act = cur === t.key;
           var activeCls = 'bg-white text-brand shadow font-extrabold';
           if (act && RECOMMEND_CATEGORIES[t.key]) activeCls = RECOMMEND_CATEGORIES[t.key].pillActive + ' font-extrabold';
           else if (act && t.key === 'food') activeCls = 'bg-amber-500 text-white shadow font-extrabold';
-          else if (act && t.key === 'transit') activeCls = 'bg-emerald-600 text-white shadow font-extrabold';
-          return '<button onclick="setExploreSubTab(\'' + t.key + '\')" class="py-2 px-1.5 rounded-xl text-xs whitespace-nowrap transition ' + (act ? activeCls : 'text-slate-600 font-bold hover:bg-white/60') + '">' + t.label + ' <span class="opacity-80 text-[10px]">' + t.count + '</span></button>';
+          else if (act && t.key === 'custom') activeCls = 'bg-emerald-600 text-white shadow font-extrabold';
+          else if (act && t.key === 'transit') activeCls = 'bg-teal-700 text-white shadow font-extrabold';
+          var spanCls = t.spanFull ? ' col-span-3' : '';
+          var extraHint = (t.spanFull && !act) ? ' <span class="text-[10px] font-medium opacity-75">· 支援 Google Maps／網頁分享</span>' : '';
+          return '<button onclick="setExploreSubTab(\'' + t.key + '\')" class="py-2 px-1.5 rounded-xl text-xs whitespace-nowrap transition' + spanCls + ' ' + (act ? activeCls : 'text-slate-600 font-bold hover:bg-white/60') + '">' + t.label + ' <span class="opacity-80 text-[10px]">' + t.count + '</span>' + extraHint + '</button>';
         }).join('') + '</div>';
 
       var content = '';
       if (cur === 'transit') content = renderTransitListHtml(isMob);
       else if (cur === 'food') content = renderFoodListHtml(isMob);
+      else if (cur === 'custom') content = renderCustomPlacesHtml(isMob);
       else content = renderPlaceListHtml(cur, isMob);
 
       return tabBar + content;
+    }
+
+    function renderCustomPlacesHtml(isMob) {
+      var list = appState.customPlaces || [];
+      var pinnedCount = list.filter(function(cp) { return typeof cp.lat === 'number' && typeof cp.lng === 'number' && !isNaN(cp.lat) && !isNaN(cp.lng); }).length;
+      var isSoloNow = uiState.mapSoloCategory === 'custom';
+      var formOpen = customFormExpanded || !!customDraft.editId || !!customDraft.fromShare || !!customDraft.name || !!customDraft.url || (typeof customDraft.lat === 'number');
+      var hasCoords = typeof customDraft.lat === 'number' && typeof customDraft.lng === 'number' && !isNaN(customDraft.lat) && !isNaN(customDraft.lng);
+      var coordsStr = hasCoords ? (customDraft.lat.toFixed(5) + ', ' + customDraft.lng.toFixed(5)) : '';
+      var customIcons = ['📌', '⭐', '🍽️', '☕', '🛍️', '🏛️', '🏨', '🌿', '💆', '📸'];
+      var customTags = ['自訂景點', '想吃美食', '咖啡廳', '必買購物', '拍照景點', '按摩體驗'];
+
+      var soloBtn = '<button onclick="focusSoloCategory(\'custom\', { keepActive: true })" class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-sm mb-2.5 flex items-center justify-center gap-1.5 bg-emerald-600 text-white">' +
+        '<span>🗺️ ' + (isSoloNow ? '已在地圖單獨顯示全部 ' : '在地圖上單獨顯示全部 ') + pinnedCount + ' 處【自訂景點】</span>' +
+      '</button>';
+
+      var shareBanner = customDraft.fromShare ? (
+        '<div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 flex items-center justify-between gap-2 text-[11px] text-emerald-900">' +
+          '<span>📥 <b>已收到外部分享位置！</b>確認名稱與座標後按下儲存即可標示在地圖。</span>' +
+          '<button type="button" onclick="moveCustomDraftToIdeas()" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold shrink-0">改發討論</button>' +
+        '</div>'
+      ) : '';
+
+      var candHtml = (customDraft.candidates && customDraft.candidates.length) ? (
+        '<div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 space-y-1.5">' +
+          '<div class="text-[11px] font-bold text-sky-900">🎯 找到以下相符地點，點選即可套用精準座標：</div>' +
+          customDraft.candidates.map(function(cd, idx) {
+            return '<button type="button" onclick="pickGeocodeCandidate(' + idx + ')" class="w-full text-left bg-white hover:bg-sky-100 border border-sky-200 rounded-lg px-2.5 py-1.5 text-[11px] leading-snug">' +
+              '<div class="font-bold text-slate-900 truncate">📍 ' + escapeHtml(cd.label) + '</div>' +
+              '<div class="text-[10px] text-slate-500">' + cd.lat.toFixed(5) + ', ' + cd.lng.toFixed(5) + '</div>' +
+            '</button>';
+          }).join('') +
+        '</div>'
+      ) : '';
+
+      var formCard = formOpen ? (
+        '<div class="bg-white rounded-2xl border-2 border-emerald-200 p-3.5 shadow-sm mb-3 space-y-2.5">' +
+          '<div class="flex items-center justify-between">' +
+            '<div class="font-extrabold text-sm text-emerald-900">' + (customDraft.editId ? '✏️ 編輯／重新命名自訂景點' : '➕ 新增並標示自訂景點') + '</div>' +
+            '<button type="button" onclick="resetCustomDraft(true)" class="text-xs text-slate-400 hover:text-slate-600 font-bold">收合 ✕</button>' +
+          '</div>' +
+          shareBanner +
+          '<div>' +
+            '<label class="block text-[11px] font-bold text-slate-600 mb-1">景點名稱（可自由命名）</label>' +
+            '<input id="custom-name-in" type="text" value="' + escapeHtml(customDraft.name) + '" oninput="customDraft.name=this.value" placeholder="如：超推泰奶店、私房網美咖啡廳…" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-emerald-500">' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-[11px] font-bold text-slate-600 mb-1">Google Maps 或外部網頁連結（選填，貼上自動解析座標）</label>' +
+            '<div class="flex gap-1.5">' +
+              '<input id="custom-url-in" type="url" value="' + escapeHtml(customDraft.url) + '" oninput="onCustomUrlInput(this.value)" placeholder="貼上 Google Maps / 部落格 / IG 連結…" class="flex-1 min-w-0 border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs outline-none focus:border-emerald-500 focus:bg-white">' +
+              '<button type="button" onclick="pasteCustomPlaceFromClipboard()" class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">📋 貼上</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2 text-[11px]">' +
+              '<span class="font-bold ' + (hasCoords ? 'text-emerald-700' : 'text-amber-700') + '">' + (hasCoords ? ('✅ 已定位座標：' + coordsStr) : '⚠️ 尚未標示座標（可搜尋名稱或點地圖）') + '</span>' +
+              (hasCoords ? '<button type="button" onclick="customDraft.lat=null;customDraft.lng=null;renderAll();" class="text-[10px] text-rose-500 font-bold">清除座標</button>' : '') +
+            '</div>' +
+            '<input id="custom-coords-in" type="text" value="' + escapeHtml(coordsStr) + '" onchange="onCustomCoordsInput(this.value)" placeholder="手動輸入經緯度，如 13.7462, 100.5347" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono outline-none focus:border-emerald-500">' +
+            '<div class="grid grid-cols-2 gap-1.5">' +
+              '<button type="button" onclick="geocodeCustomPlaceDraft(false)" class="py-1.5 rounded-xl bg-sky-600 text-white text-[11px] font-bold">🔍 依名稱搜尋定位</button>' +
+              '<button type="button" onclick="startPickCustomCoords(\'draft\')" class="py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">🗺️ 點地圖標示位置</button>' +
+            '</div>' +
+          '</div>' +
+          candHtml +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">標籤分類</label>' +
+              '<select id="custom-badge-in" onchange="customDraft.badge=this.value" class="w-full border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-1.5 text-xs font-bold">' +
+                customTags.map(function(tg) { return '<option value="' + tg + '"' + ((customDraft.badge || '自訂景點') === tg ? ' selected' : '') + '>' + tg + '</option>'; }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">地圖圖示</label>' +
+              '<div class="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">' +
+                customIcons.map(function(em) {
+                  return '<button type="button" onclick="customDraft.icon=\'' + em + '\';renderAll();" class="w-7 h-7 rounded-lg border shrink-0 text-sm ' + ((customDraft.icon || '📌') === em ? 'border-emerald-600 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white') + '">' + em + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-[11px] font-bold text-slate-600 mb-1">備註（營業時間、必點、交通提示等）</label>' +
+            '<textarea id="custom-note-in" rows="2" oninput="customDraft.note=this.value" placeholder="選填備註…" class="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs outline-none focus:border-emerald-500 focus:bg-white">' + escapeHtml(customDraft.note) + '</textarea>' +
+          '</div>' +
+          '<div class="flex gap-2 pt-0.5">' +
+            (customDraft.editId ? '<button type="button" onclick="resetCustomDraft(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">取消</button>' : '') +
+            '<button type="button" onclick="saveCustomPlaceDraft()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm">' + (customDraft.editId ? '💾 儲存修改並同步' : '📌 新增並標示在地圖') + '</button>' +
+          '</div>' +
+        '</div>'
+      ) : (
+        '<button type="button" onclick="customFormExpanded=true;renderAll();" class="w-full py-2.5 px-3 rounded-2xl bg-white border-2 border-dashed border-emerald-300 text-emerald-800 font-extrabold text-xs mb-3 hover:bg-emerald-50">➕ 新增自訂景點 ／ 貼上 Google Maps 或網頁連結</button>'
+      );
+
+      var cardsHtml = list.length ? list.map(function(cp) {
+        var pinned = typeof cp.lat === 'number' && typeof cp.lng === 'number' && !isNaN(cp.lat) && !isNaN(cp.lng);
+        var hostLabel = '';
+        if (cp.url) {
+          try { hostLabel = new URL(cp.url).hostname; } catch (e) { hostLabel = '外部連結'; }
+        }
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">' + escapeHtml(cp.icon || '📌') + ' ' + escapeHtml(cp.badge || '自訂景點') + '</span>' +
+            '<div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold">' +
+              (cp.author ? '<span>👤 ' + escapeHtml(cp.author) + '</span>' : '') +
+              '<span>' + (pinned ? escapeHtml(cp.area || '已定位') : '⚠️ 未定座標') + '</span>' +
+              '<button onclick="deleteCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="text-slate-300 hover:text-rose-500 text-xs ml-1">🗑️</button>' +
+            '</div>' +
+          '</div>' +
+          '<h4 class="font-bold text-sm mt-1.5 text-slate-900">' + escapeHtml(cp.name) + '</h4>' +
+          (cp.note ? '<p class="text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-wrap">' + escapeHtml(cp.note) + '</p>' : '') +
+          (cp.url ? '<a href="' + escapeHtml(cp.url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-bold max-w-full truncate">🔗 ' + escapeHtml(hostLabel) + ' ↗</a>' : '') +
+          '<div class="grid grid-cols-3 gap-1.5 mt-2.5">' +
+            (pinned
+              ? '<button onclick="focusSoloCategory(\'custom\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + cp.lat + ',' + cp.lng + ',16);openDetailPanel(\'custom\',\'' + escapeJsStr(cp.id) + '\');" class="py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-800">🗺️ 地圖</button>'
+              : '<button onclick="startPickCustomCoords(\'' + escapeJsStr(cp.id) + '\')" class="py-1.5 rounded-xl bg-amber-100 text-xs font-bold text-amber-900">📍 標示座標</button>') +
+            '<button onclick="editCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">✏️ 改名/編輯</button>' +
+            '<button onclick="openAddCustomPlaceModal(\'' + escapeJsStr(cp.id) + '\')" class="py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加行程</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-1.5"><div class="text-2xl">📌</div><div class="font-bold text-slate-700">還沒有自訂景點</div><div>從 Google Maps 或外部網頁點「分享」選擇本 App，或按上方「➕ 新增自訂景點」貼上連結就能收藏並標示在地圖上！</div></div>';
+
+      var guideHtml = '<details class="mt-3 bg-white border border-slate-200 rounded-2xl p-3 text-[11px] text-slate-600">' +
+        '<summary class="font-bold text-slate-700 cursor-pointer">📲 如何從 Google Maps／外部網頁分享到此分頁？</summary>' +
+        '<div class="mt-2 space-y-1.5 leading-relaxed">' +
+          '<div><b>Android：</b>在 <b>Google Maps</b> 點地點「分享」→ 選 <b>「曼谷北碧7日」</b>，就會自動跳到此分頁並帶入名稱、連結與自動搜尋座標！若從 Chrome 網頁分享，也可點「📌 存成自訂景點」一鍵轉入。</div>' +
+          '<div><b>iPhone / iPad：</b>在 Google Maps 或 Safari 點「分享 → 複製連結」，回此分頁按 <b>「📋 貼上」</b>；或用 iOS 捷徑打開 <code>' + escapeHtml(window.location.origin + window.location.pathname) + '?to=custom&amp;share_url=[捷徑輸入]</code>。</div>' +
+        '</div>' +
+      '</details>';
+
+      return soloBtn + formCard + '<div class="space-y-2.5">' + cardsHtml + '</div>' + guideHtml;
     }
 
     function renderPlaceListHtml(cat, isMob) {
@@ -2639,11 +2827,15 @@
           ? '<div class="flex items-center gap-2.5 bg-rose-50 border border-rose-200 rounded-xl p-2">' +
               '<img src="https://i.ytimg.com/vi/' + escapeHtml(draftLinkYtId) + '/mqdefault.jpg" alt="YouTube" class="w-20 h-12 rounded-lg object-cover shrink-0 bg-slate-900">' +
               '<div class="min-w-0 flex-1"><div class="text-[11px] font-extrabold text-rose-700">▶️ 已帶入 YouTube 影片連結</div><div class="text-[10px] text-rose-600 truncate">' + escapeHtml(ideaDraft.link) + '</div></div>' +
-              '<button type="button" onclick="ideaDraft.link=\'\';renderAll();" class="text-rose-500 font-bold text-xs px-1.5">✕</button>' +
+              '<button type="button" onclick="moveIdeaDraftToCustomPlace()" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] shrink-0">📌 自訂景點</button>' +
+              '<button type="button" onclick="ideaDraft.link=\'\';renderAll();" class="text-rose-500 font-bold text-xs px-1">✕</button>' +
             '</div>'
           : '<div class="flex items-center justify-between gap-2 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 text-[11px] text-sky-800">' +
               '<span class="truncate">🔗 已帶入連結：' + escapeHtml(ideaDraft.link) + '</span>' +
-              '<button type="button" onclick="ideaDraft.link=\'\';renderAll();" class="text-sky-600 font-bold shrink-0">✕</button>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" onclick="moveIdeaDraftToCustomPlace()" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">📌 存成自訂景點</button>' +
+                '<button type="button" onclick="ideaDraft.link=\'\';renderAll();" class="text-sky-600 font-bold">✕</button>' +
+              '</div>' +
             '</div>'
       ) : '';
 
@@ -3051,6 +3243,34 @@
             '<div><b>🚆 交通方式：</b>' + escapeHtml(p.transit) + '</div>' +
           '</div>' +
           '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="w-full touch-btn rounded-xl ' + pm.btnCls + ' font-extrabold text-sm">＋ 一鍵加入行程</button></div>';
+      }
+      if (type === 'custom') {
+        var cp = (appState.customPlaces || []).find(function(x) { return x.id === id; });
+        if (!cp) return '';
+        var hasPin = typeof cp.lat === 'number' && typeof cp.lng === 'number' && !isNaN(cp.lat) && !isNaN(cp.lng);
+        var navHref = cp.url && /google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(cp.url)
+          ? cp.url
+          : (hasPin ? getGoogleMapsUrl(cp.name, cp.lat, cp.lng) : getGoogleSearchUrl(cp.name));
+        return '<div class="p-4 space-y-3"><div class="flex justify-between items-start gap-2"><div>' +
+            '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">' + escapeHtml(cp.icon || '📌') + ' ' + escapeHtml(cp.badge || '自訂景點') + '</span>' +
+            (cp.author ? '<span class="text-xs text-slate-400 ml-1.5">👤 ' + escapeHtml(cp.author) + '</span>' : '') +
+            '<h2 class="font-extrabold text-lg text-slate-900 mt-1.5">' + escapeHtml(cp.name) + '</h2>' +
+          '</div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<a href="' + escapeHtml(navHref) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-brand text-white font-bold text-xs text-center">🧭 Google 導航</a>' +
+            '<a href="' + getGoogleSearchUrl(cp.name) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs text-center">🖼️ 照片評論</a>' +
+          '</div>' +
+          (cp.url ? '<a href="' + escapeHtml(cp.url) + '" target="_blank" rel="noopener noreferrer" class="block w-full py-2 px-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold truncate">🔗 開啟原始分享連結：' + escapeHtml(cp.url) + '</a>' : '') +
+          '<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-sm space-y-1.5">' +
+            (cp.note ? '<div><b>📝 備註：</b>' + escapeHtml(cp.note) + '</div>' : '<div class="text-xs text-emerald-700">尚未填寫備註，點下方「改名／編輯」可補充。</div>') +
+            (hasPin ? '<div class="text-xs text-emerald-700"><b>📍 座標：</b>' + cp.lat.toFixed(5) + ', ' + cp.lng.toFixed(5) + '</div>' : '') +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<button onclick="closeDetailPanel();editCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">✏️ 改名／編輯</button>' +
+            '<button onclick="openAddCustomPlaceModal(\'' + escapeJsStr(cp.id) + '\')" class="touch-btn rounded-xl bg-emerald-600 text-white font-extrabold text-xs">＋ 一鍵加入行程</button>' +
+          '</div>' +
+          '<div class="pt-1 flex justify-end"><button onclick="deleteCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑️ 刪除此自訂景點</button></div>' +
+        '</div>';
       }
       if (type === 'transit') {
         var st = TRANSIT_GUIDE.find(function(x) { return x.id === id; });
@@ -4027,6 +4247,414 @@
     window.addEventListener('offline', function() { uiState.isOnline = false; renderHeader(); showToast('目前離線，已改用快取與估算'); });
     window.addEventListener('resize', function() { if (map) setTimeout(function() { map.invalidateSize(); }, 100); });
 
+    function inferThaiArea(lat, lng) {
+      if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) return '自訂';
+      return lng < 99.95 ? '北碧/近郊' : '曼谷';
+    }
+
+    function parseExternalLocationInput(rawUrl, rawTitle, rawText) {
+      var combined = [rawUrl || '', rawText || ''].join(' ').trim();
+      var urls = extractUrlsFromText(combined);
+      var url = urls[0] || '';
+      if (!url && rawUrl && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(rawUrl.trim())) url = 'https://' + rawUrl.trim();
+
+      var lat = null, lng = null;
+      // 1. Prioritize actual Google Maps place pin !3dLAT!4dLNG
+      var m3d = combined.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+      if (m3d) { lat = parseFloat(m3d[1]); lng = parseFloat(m3d[2]); }
+      // 2. Query param q=lat,lng / ll=lat,lng / center=lat,lng
+      if (lat === null) {
+        var mq = combined.match(/[?&](?:q|ll|query|center)=(-?\d{1,2}\.\d+)(?:%2C|,)\s*(-?\d{1,3}\.\d+)/i);
+        if (mq) { lat = parseFloat(mq[1]); lng = parseFloat(mq[2]); }
+      }
+      // 3. Google Maps @lat,lng viewport
+      if (lat === null) {
+        var mat = combined.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+        if (mat) { lat = parseFloat(mat[1]); lng = parseFloat(mat[2]); }
+      }
+      // 4. Plain lat, lng in text
+      if (lat === null) {
+        var mpl = combined.match(/(?:^|[\s(,])(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+        if (mpl) { lat = parseFloat(mpl[1]); lng = parseFloat(mpl[2]); }
+      }
+      if (lat !== null && (lat < -90 || lat > 90 || lng < -180 || lng > 180)) { lat = null; lng = null; }
+
+      var name = (rawTitle || '').trim();
+      // Extract decoded place name from /maps/place/<Place+Name>/
+      if (!name && url) {
+        var mp = url.match(/\/maps\/place\/([^/@?#]+)/i);
+        if (mp && mp[1]) {
+          try { name = decodeURIComponent(mp[1].replace(/\+/g, ' ')).trim(); } catch (e) {}
+        }
+      }
+      var cleanText = (rawText || '').trim();
+      urls.forEach(function(u) { cleanText = cleanText.split(u).join('').trim(); });
+      if (!name && cleanText) {
+        var firstLine = cleanText.split(/\r?\n/)[0].trim();
+        if (firstLine && !/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(firstLine)) name = firstLine.slice(0, 60);
+      }
+      name = name.replace(/\s*-\s*Google\s*地圖\s*$/i, '').replace(/\s*-\s*Google\s*Maps\s*$/i, '').trim();
+      var note = cleanText;
+      if (note && name && note === name) note = '';
+      return { name: name, url: url, lat: lat, lng: lng, note: note };
+    }
+
+    function resetCustomDraft(collapse) {
+      customDraft = { editId: null, name: '', icon: '📌', badge: '自訂景點', url: '', lat: null, lng: null, note: '', fromShare: false, candidates: [] };
+      if (collapse) customFormExpanded = false;
+      renderAll();
+    }
+
+    function onCustomUrlInput(val) {
+      customDraft.url = val;
+      var parsed = parseExternalLocationInput(val, '', '');
+      var updated = false;
+      if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+        customDraft.lat = parsed.lat;
+        customDraft.lng = parsed.lng;
+        updated = true;
+      }
+      if (parsed.name && !customDraft.name) {
+        customDraft.name = parsed.name;
+        updated = true;
+      }
+      if (updated) {
+        showToast('📍 已自動解析位置資訊！');
+        renderAll();
+      }
+    }
+
+    function onCustomCoordsInput(val) {
+      var parsed = parseExternalLocationInput('', '', val);
+      if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+        customDraft.lat = parsed.lat;
+        customDraft.lng = parsed.lng;
+        renderAll();
+        showToast('✅ 已更新座標');
+      } else if ((val || '').trim()) {
+        showToast('座標格式不正確（範例：13.7462, 100.5347）');
+      }
+    }
+
+    function pasteCustomPlaceFromClipboard() {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        showToast('請長按連結欄位直接貼上');
+        var el = document.getElementById('custom-url-in');
+        if (el) el.focus();
+        return;
+      }
+      navigator.clipboard.readText().then(function(clip) {
+        var raw = (clip || '').trim();
+        if (!raw) { showToast('剪貼簿目前是空的'); return; }
+        var parsed = parseExternalLocationInput(raw, '', raw);
+        if (parsed.url) customDraft.url = parsed.url;
+        if (parsed.name && !customDraft.name) customDraft.name = parsed.name;
+        if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+          customDraft.lat = parsed.lat;
+          customDraft.lng = parsed.lng;
+          customDraft.candidates = [];
+        }
+        if (parsed.note && !customDraft.note) customDraft.note = parsed.note;
+        customFormExpanded = true;
+        renderAll();
+        if (typeof parsed.lat === 'number') {
+          showToast('📍 已貼上並自動解析座標！');
+        } else if (customDraft.name) {
+          showToast('🔗 已貼上連結，正嘗試依名稱搜尋座標…');
+          geocodeCustomPlaceDraft(true);
+        } else {
+          showToast('🔗 已貼上連結，請輸入景點名稱並標示位置');
+        }
+      }).catch(function() {
+        showToast('請長按上方連結欄點「貼上」');
+        var el = document.getElementById('custom-url-in');
+        if (el) el.focus();
+      });
+    }
+
+    function geocodeCustomPlaceDraft(silent) {
+      var nameEl = document.getElementById('custom-name-in');
+      var q = ((nameEl ? nameEl.value : customDraft.name) || '').trim();
+      if (!q) {
+        if (!silent) showToast('請先輸入景點或店家名稱');
+        return;
+      }
+      customDraft.name = q;
+      if (!navigator.onLine) {
+        if (!silent) showToast('目前離線中，請改用「🗺️ 點地圖標示位置」');
+        return;
+      }
+      if (!silent) showToast('🔍 搜尋「' + q + '」位置中…');
+      var query = /thailand|bangkok|kanchanaburi|泰國|曼谷|北碧/i.test(q) ? q : (q + ' Thailand');
+      fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(query) + '&limit=4&accept-language=zh-TW,en')
+        .then(function(r) { return r.json(); })
+        .then(function(rows) {
+          if ((!rows || !rows.length) && query !== q) {
+            return fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=4&accept-language=zh-TW,en').then(function(r) { return r.json(); });
+          }
+          return rows;
+        })
+        .then(function(rows) {
+          if (rows && rows.length) {
+            customDraft.candidates = rows.map(function(r) {
+              return { label: r.display_name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) };
+            });
+            if (rows.length === 1 && customDraft.lat === null) {
+              customDraft.lat = customDraft.candidates[0].lat;
+              customDraft.lng = customDraft.candidates[0].lng;
+              customDraft.candidates = [];
+              if (!silent) showToast('✅ 已找到並自動填入座標！');
+            } else if (!silent) {
+              showToast('找到 ' + rows.length + ' 筆位置，請點選套用');
+            }
+            renderAll();
+          } else if (!silent) {
+            showToast('找不到相符地址，建議直接點「🗺️ 點地圖標示位置」');
+          }
+        }).catch(function() {
+          if (!silent) showToast('搜尋服務暫時忙碌，可改用「🗺️ 點地圖標示位置」');
+        });
+    }
+
+    function pickGeocodeCandidate(idx) {
+      var cd = (customDraft.candidates || [])[idx];
+      if (!cd) return;
+      customDraft.lat = cd.lat;
+      customDraft.lng = cd.lng;
+      customDraft.candidates = [];
+      renderAll();
+      showToast('✅ 已套用定位座標！');
+    }
+
+    function startPickCustomCoords(target) {
+      customPickTarget = target || 'draft';
+      closeDetailPanel();
+      if (uiState.mode === 'pc' && uiState.pcView === 'kanban') setPcView('map');
+      if (uiState.mode === 'mobile' && uiState.mobileTab !== 'map') setMobileTab('map');
+      var pickPill = document.getElementById('map-pick-pill');
+      var pickText = document.getElementById('map-pick-pill-text');
+      if (pickPill) pickPill.classList.remove('hidden');
+      if (pickText) {
+        var label = '自訂景點';
+        if (target === 'draft' && customDraft.name) label = customDraft.name;
+        else if (target !== 'draft') {
+          var found = (appState.customPlaces || []).find(function(x) { return x.id === target; });
+          if (found) label = found.name;
+        }
+        pickText.textContent = '📍 請點擊地圖標示「' + label + '」位置';
+      }
+      updateAddModeButtons();
+      updateMapCategoryBars();
+      showToast('請在地圖上點一下要標示的位置');
+      setTimeout(function() { if (map) map.invalidateSize(); }, 100);
+    }
+
+    function cancelPickCustomCoords() {
+      var prev = customPickTarget;
+      customPickTarget = null;
+      var pickPill = document.getElementById('map-pick-pill');
+      if (pickPill) pickPill.classList.add('hidden');
+      updateAddModeButtons();
+      updateMapCategoryBars();
+      if (prev === 'draft' && uiState.mode === 'mobile') {
+        uiState.exploreSubTab = 'custom';
+        setMobileTab('explore');
+      }
+    }
+
+    function handleCustomCoordPicked(lat, lng) {
+      var target = customPickTarget;
+      customPickTarget = null;
+      var pickPill = document.getElementById('map-pick-pill');
+      if (pickPill) pickPill.classList.add('hidden');
+      updateAddModeButtons();
+
+      if (target === 'draft') {
+        customDraft.lat = Number(lat.toFixed(6));
+        customDraft.lng = Number(lng.toFixed(6));
+        customDraft.candidates = [];
+        customFormExpanded = true;
+        uiState.exploreSubTab = 'custom';
+        if (uiState.mode === 'mobile') setMobileTab('explore');
+        else setPcTab('explore');
+        renderAll();
+        showToast('✅ 已標記座標！確認名稱後點「新增並標示在地圖」');
+      } else {
+        var cp = (appState.customPlaces || []).find(function(x) { return x.id === target; });
+        if (cp) {
+          cp.lat = Number(lat.toFixed(6));
+          cp.lng = Number(lng.toFixed(6));
+          cp.area = inferThaiArea(cp.lat, cp.lng);
+          saveState();
+          focusSoloCategory('custom', { keepActive: true, skipFit: true, silent: true });
+          flyToCoords(cp.lat, cp.lng, 16);
+          openDetailPanel('custom', cp.id);
+          renderAll();
+          showToast('✅ 已為「' + cp.name + '」標示地圖座標！');
+        }
+      }
+    }
+
+    function saveCustomPlaceDraft() {
+      var nameEl = document.getElementById('custom-name-in');
+      var urlEl = document.getElementById('custom-url-in');
+      var noteEl = document.getElementById('custom-note-in');
+      var badgeEl = document.getElementById('custom-badge-in');
+      var name = ((nameEl ? nameEl.value : customDraft.name) || '').trim();
+      if (!name) { showToast('請輸入自訂景點名稱'); if (nameEl) nameEl.focus(); return; }
+      var url = ((urlEl ? urlEl.value : customDraft.url) || '').trim();
+      if (url && !/^https?:\/\//i.test(url) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(url)) url = 'https://' + url;
+      var note = ((noteEl ? noteEl.value : customDraft.note) || '').trim();
+      var badge = (badgeEl ? badgeEl.value : customDraft.badge) || '自訂景點';
+      var icon = customDraft.icon || '📌';
+      var lat = (typeof customDraft.lat === 'number' && !isNaN(customDraft.lat)) ? customDraft.lat : null;
+      var lng = (typeof customDraft.lng === 'number' && !isNaN(customDraft.lng)) ? customDraft.lng : null;
+
+      if (!Array.isArray(appState.customPlaces)) appState.customPlaces = [];
+      var savedItem = null;
+      if (customDraft.editId) {
+        savedItem = appState.customPlaces.find(function(x) { return x.id === customDraft.editId; });
+        if (savedItem) {
+          savedItem.name = name;
+          savedItem.icon = icon;
+          savedItem.badge = badge;
+          savedItem.url = url;
+          savedItem.note = note;
+          savedItem.lat = lat;
+          savedItem.lng = lng;
+          savedItem.area = inferThaiArea(lat, lng);
+        }
+      }
+      if (!savedItem) {
+        savedItem = {
+          id: 'cp-' + Date.now(),
+          name: name,
+          icon: icon,
+          badge: badge,
+          url: url,
+          note: note,
+          lat: lat,
+          lng: lng,
+          area: inferThaiArea(lat, lng),
+          author: uiState.myName || '旅伴',
+          createdAt: Date.now()
+        };
+        appState.customPlaces.unshift(savedItem);
+      }
+
+      var wasEdit = !!customDraft.editId;
+      customDraft = { editId: null, name: '', icon: '📌', badge: '自訂景點', url: '', lat: null, lng: null, note: '', fromShare: false, candidates: [] };
+      customFormExpanded = false;
+      saveState(50);
+      renderAll();
+      showToast(wasEdit ? ('💾 已更新「' + savedItem.name + '」') : (lat !== null ? ('📌 已新增並標示「' + savedItem.name + '」於地圖！') : ('📌 已新增「' + savedItem.name + '」（隨時可補標地圖座標）')));
+      if (!wasEdit && lat !== null && uiState.mode === 'pc') {
+        focusSoloCategory('custom', { keepActive: true, skipFit: true, stayOnPage: true, silent: true });
+        flyToCoords(lat, lng, 15);
+      }
+    }
+
+    function editCustomPlace(id) {
+      var cp = (appState.customPlaces || []).find(function(x) { return x.id === id; });
+      if (!cp) return;
+      customDraft = {
+        editId: cp.id,
+        name: cp.name || '',
+        icon: cp.icon || '📌',
+        badge: cp.badge || '自訂景點',
+        url: cp.url || '',
+        lat: (typeof cp.lat === 'number' && !isNaN(cp.lat)) ? cp.lat : null,
+        lng: (typeof cp.lng === 'number' && !isNaN(cp.lng)) ? cp.lng : null,
+        note: cp.note || '',
+        fromShare: false,
+        candidates: []
+      };
+      customFormExpanded = true;
+      uiState.exploreSubTab = 'custom';
+      if (uiState.mode === 'mobile') setMobileTab('explore');
+      else setPcTab('explore');
+      renderAll();
+      var mc = document.getElementById(uiState.mode === 'mobile' ? 'mobile-page-container' : 'pc-sidebar-body');
+      if (mc) mc.scrollTop = 0;
+    }
+
+    function deleteCustomPlace(id) {
+      appState.customPlaces = (appState.customPlaces || []).filter(function(x) { return x.id !== id; });
+      if (uiState.selectedItem && uiState.selectedItem.type === 'custom' && uiState.selectedItem.id === id) closeDetailPanel();
+      if (customDraft.editId === id) resetCustomDraft(true);
+      saveState(100);
+      renderAll();
+      showToast('已刪除自訂景點');
+    }
+
+    function openAddCustomPlaceModal(id) {
+      var cp = (appState.customPlaces || []).find(function(x) { return x.id === id; });
+      if (!cp) return;
+      if (typeof cp.lat !== 'number' || typeof cp.lng !== 'number' || isNaN(cp.lat) || isNaN(cp.lng)) {
+        showToast('請先為此景點標示地圖座標，再加入 7 日行程');
+        startPickCustomCoords(cp.id);
+        return;
+      }
+      openModal('<h3 class="font-extrabold text-lg mb-2">' + escapeHtml(cp.icon || '📌') + ' 加入自訂景點至行程</h3><p class="text-xs text-slate-500 mb-3">' + escapeHtml(cp.name) + '</p>' +
+        '<select id="add-custom-day" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-3">' +
+        Object.keys(DAY_META).map(function(k) { var d = DAY_META[k]; return '<option value="' + d.day + '">' + d.short + ' ' + d.date + '</option>'; }).join('') + '</select>' +
+        '<div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
+        '<button onclick="confirmAddCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">加入</button></div>');
+    }
+
+    function confirmAddCustomPlace(id) {
+      var cp = (appState.customPlaces || []).find(function(x) { return x.id === id; });
+      if (!cp) return;
+      var day = Number(document.getElementById('add-custom-day').value);
+      var noteParts = [];
+      if (cp.note) noteParts.push(cp.note);
+      if (cp.url) noteParts.push('連結：' + cp.url);
+      appState.spots.push({
+        id: 'sp-' + Date.now(), day: day, name: cp.name, lat: cp.lat, lng: cp.lng,
+        time: '彈性安排', status: '已確認', category: cp.badge || '自訂景點',
+        icon: cp.icon || '📌', transit: '',
+        notes: noteParts.join('\n'),
+        nearbyFood: [], nearbySpots: []
+      });
+      closeModal(); saveState(); renderAll(); showToast('已加入 Day ' + day + '（已同步雲端）');
+    }
+
+    function moveIdeaDraftToCustomPlace() {
+      var parsed = parseExternalLocationInput(ideaDraft.link, ideaDraft.text ? ideaDraft.text.split(/\r?\n/)[0] : '', ideaDraft.text);
+      customDraft = {
+        editId: null,
+        name: parsed.name || '',
+        icon: '📌',
+        badge: '自訂景點',
+        url: parsed.url || ideaDraft.link || '',
+        lat: parsed.lat,
+        lng: parsed.lng,
+        note: parsed.note || '',
+        fromShare: true,
+        candidates: []
+      };
+      ideaDraft.link = '';
+      ideaDraft.text = '';
+      customFormExpanded = true;
+      uiState.exploreSubTab = 'custom';
+      if (uiState.mode === 'mobile') setMobileTab('explore');
+      else setPcTab('explore');
+      renderAll();
+      if (customDraft.lat === null && customDraft.name) geocodeCustomPlaceDraft(true);
+      showToast('📌 已轉入「探索 → 自訂景點」，確認名稱與座標後儲存！');
+    }
+
+    function moveCustomDraftToIdeas() {
+      ideaDraft.link = customDraft.url || '';
+      ideaDraft.text = [customDraft.name, customDraft.note].filter(Boolean).join('\n');
+      resetCustomDraft(true);
+      uiState.todoSubTab = 'ideas';
+      if (uiState.mode === 'mobile') setMobileTab('todo');
+      else setPcTab('checklist');
+      renderAll();
+      showToast('💬 已轉至「待辦 → 旅伴討論」');
+    }
+
     function pasteIdeaLinkFromClipboard() {
       if (!navigator.clipboard || !navigator.clipboard.readText) {
         showToast('請長按上方連結欄直接貼上');
@@ -4062,34 +4690,51 @@
 
     function applyIncomingShareIfAny() {
       if (!hasIncomingShare) return;
-      var urls = [];
-      var seen = {};
-      function pushUrl(u) {
-        var c = (u || '').trim();
-        if (!c) return;
-        if (!/^https?:\/\//i.test(c) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(c)) c = 'https://' + c;
-        if (/^https?:\/\//i.test(c) && !seen[c]) { seen[c] = true; urls.push(c); }
-      }
-      if (incomingShare.url) {
-        var uInUrl = extractUrlsFromText(incomingShare.url);
-        if (uInUrl.length) uInUrl.forEach(pushUrl);
-        else pushUrl(incomingShare.url);
-      }
-      if (incomingShare.text) extractUrlsFromText(incomingShare.text).forEach(pushUrl);
+      if (incomingShareToCustom) {
+        var parsed = parseExternalLocationInput(incomingShare.url, incomingShare.title, incomingShare.text);
+        customDraft = {
+          editId: null,
+          name: parsed.name || '',
+          icon: '📌',
+          badge: '自訂景點',
+          url: parsed.url || '',
+          lat: parsed.lat,
+          lng: parsed.lng,
+          note: parsed.note || '',
+          fromShare: true,
+          candidates: []
+        };
+        customFormExpanded = true;
+      } else {
+        var urls = [];
+        var seen = {};
+        function pushUrl(u) {
+          var c = (u || '').trim();
+          if (!c) return;
+          if (!/^https?:\/\//i.test(c) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(c)) c = 'https://' + c;
+          if (/^https?:\/\//i.test(c) && !seen[c]) { seen[c] = true; urls.push(c); }
+        }
+        if (incomingShare.url) {
+          var uInUrl = extractUrlsFromText(incomingShare.url);
+          if (uInUrl.length) uInUrl.forEach(pushUrl);
+          else pushUrl(incomingShare.url);
+        }
+        if (incomingShare.text) extractUrlsFromText(incomingShare.text).forEach(pushUrl);
 
-      if (urls.length) ideaDraft.link = urls[0];
-      var cleanText = incomingShare.text || '';
-      urls.forEach(function(u) { cleanText = cleanText.split(u).join('').trim(); });
-      var parts = [];
-      if (incomingShare.title && cleanText.indexOf(incomingShare.title) < 0) parts.push(incomingShare.title);
-      if (cleanText) parts.push(cleanText);
-      if (urls.length > 1) parts.push(urls.slice(1).join('\n'));
-      ideaDraft.text = parts.join('\n').trim();
+        if (urls.length) ideaDraft.link = urls[0];
+        var cleanText = incomingShare.text || '';
+        urls.forEach(function(u) { cleanText = cleanText.split(u).join('').trim(); });
+        var parts = [];
+        if (incomingShare.title && cleanText.indexOf(incomingShare.title) < 0) parts.push(incomingShare.title);
+        if (cleanText) parts.push(cleanText);
+        if (urls.length > 1) parts.push(urls.slice(1).join('\n'));
+        ideaDraft.text = parts.join('\n').trim();
+      }
 
       try {
         if (window.history && window.history.replaceState && typeof URLSearchParams !== 'undefined') {
           var sp = new URLSearchParams(window.location.search);
-          sp.delete('share_title'); sp.delete('share_text'); sp.delete('share_url');
+          sp.delete('share_title'); sp.delete('share_text'); sp.delete('share_url'); sp.delete('to');
           var qs = sp.toString();
           window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
         }
@@ -4106,7 +4751,14 @@
       initFirebase();
       registerServiceWorker();
       if (photoCfgJustImported) setTimeout(function() { showToast('📸 已自動套用照片雲端上傳設定！'); }, 450);
-      if (hasIncomingShare) setTimeout(function() { showToast('🔗 已帶入分享內容，確認後點「🚀 發布」即可傳給旅伴！'); }, 500);
+      if (incomingShareToCustom) {
+        setTimeout(function() {
+          showToast('📌 已接收位置分享！確認名稱與座標後按「新增並標示在地圖」');
+          if (customDraft.lat === null && customDraft.name) geocodeCustomPlaceDraft(true);
+        }, 500);
+      } else if (hasIncomingShare) {
+        setTimeout(function() { showToast('🔗 已帶入分享內容，確認後點「🚀 發布」或改存自訂景點！'); }, 500);
+      }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
