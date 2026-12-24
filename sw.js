@@ -1,5 +1,5 @@
-/* 曼谷 × 北碧 7 日行程美食地圖 — Service Worker (v2.5.0) */
-const APP_CACHE = 'bkk-kan-app-v10';
+/* 曼谷 × 北碧 7 日行程美食地圖 — Service Worker (v2.6.0) */
+const APP_CACHE = 'bkk-kan-app-v11';
 const CDN_CACHE = 'bkk-kan-cdn-v3';
 const TILE_CACHE = 'bkk-kan-tiles-v3';
 const MAX_TILES = 350;
@@ -34,6 +34,10 @@ const NETWORK_ONLY_HOSTS = [
 ];
 
 const TILE_HOSTS = [
+  'mt0.google.com',
+  'mt1.google.com',
+  'mt2.google.com',
+  'mt3.google.com',
   'basemaps.cartocdn.com',
   'tile.openstreetmap.org',
   'server.arcgisonline.com'

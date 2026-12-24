@@ -1052,7 +1052,7 @@
       foodFilter: '全部',
       placeAreaFilter: '全部',
       mapSoloCategory: null,
-      basemap: 'osm',
+      basemap: 'google',
       layers: { food: true, transit: true, routes: true },
       addOnClick: true,
       selectedItem: null,
@@ -1870,10 +1870,12 @@
     var tempPinMarker = null;
 
     var BASEMAPS = {
-      voyager: { name: '清爽旅遊地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' },
-      osm: { name: '標準街道地圖 (OSM)', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '&copy; OSM' },
-      satellite: { name: '衛星實景地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' },
-      dark: { name: '深色夜間地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', attr: '&copy; Esri' }
+      google: { name: '中泰雙語街道 (Google)', url: 'https://mt{s}.google.com/vt/lyrs=m&hl=zh-TW&scale=2&x={x}&y={y}&z={z}', subdomains: ['0', '1', '2', '3'], maxZoom: 20, attr: '&copy; Google Maps' },
+      hybrid: { name: '中泰雙語衛星 (Google)', url: 'https://mt{s}.google.com/vt/lyrs=y&hl=zh-TW&scale=2&x={x}&y={y}&z={z}', subdomains: ['0', '1', '2', '3'], maxZoom: 20, attr: '&copy; Google Maps' },
+      osm: { name: '標準街道地圖 (OSM)', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 19, attr: '&copy; OSM' },
+      voyager: { name: '清爽旅遊地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', maxZoom: 19, attr: '&copy; Esri' },
+      satellite: { name: '純衛星實景 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maxZoom: 19, attr: '&copy; Esri' },
+      dark: { name: '深色夜間地圖 (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', maxZoom: 19, attr: '&copy; Esri' }
     };
 
     function initMap() {
@@ -1926,11 +1928,13 @@
     function retryInitMap() { initMap(); }
 
     function setBasemap(key, notify) {
-      uiState.basemap = key;
+      uiState.basemap = BASEMAPS[key] ? key : 'google';
       if (!map || typeof L === 'undefined') return;
       if (baseLayer) map.removeLayer(baseLayer);
-      var bm = BASEMAPS[key] || BASEMAPS.osm;
-      baseLayer = L.tileLayer(bm.url, { attribution: bm.attr, maxZoom: 19 }).addTo(map);
+      var bm = BASEMAPS[uiState.basemap] || BASEMAPS.google;
+      var tileOpts = { attribution: bm.attr, maxZoom: bm.maxZoom || 19 };
+      if (bm.subdomains) tileOpts.subdomains = bm.subdomains;
+      baseLayer = L.tileLayer(bm.url, tileOpts).addTo(map);
       if (notify) showToast('已切換底圖：' + bm.name);
       if (uiState.mode === 'mobile' && uiState.mobileTab === 'settings') renderMobilePage();
     }
@@ -2372,11 +2376,10 @@
           '</div>' +
           '<div class="flex items-center gap-1.5 flex-wrap">' +
             '<button onclick="setPcView(\'' + (uiState.pcView === 'map' ? 'kanban' : 'map') + '\')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">' + (uiState.pcView === 'map' ? '📊 7日看板' : '🗺️ 地圖') + '</button>' +
-            '<select onchange="setBasemap(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-2 py-1.5">' +
-              '<option value="voyager"' + (uiState.basemap === 'voyager' ? ' selected' : '') + '>清爽旅遊</option>' +
-              '<option value="osm"' + (uiState.basemap === 'osm' ? ' selected' : '') + '>標準街道</option>' +
-              '<option value="satellite"' + (uiState.basemap === 'satellite' ? ' selected' : '') + '>衛星實景</option>' +
-              '<option value="dark"' + (uiState.basemap === 'dark' ? ' selected' : '') + '>深色夜間</option>' +
+            '<select onchange="setBasemap(this.value,true)" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-2 py-1.5">' +
+              Object.keys(BASEMAPS).map(function(k) {
+                return '<option value="' + k + '"' + (uiState.basemap === k ? ' selected' : '') + '>' + BASEMAPS[k].name.split(' (')[0] + '</option>';
+              }).join('') +
             '</select>' +
             '<button onclick="openQuickPhotoModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">📸 照片</button>' +
             '<button onclick="openDownloadOnlineModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300">🌐 線上HTML</button>' +
